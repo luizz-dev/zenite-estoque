@@ -110,6 +110,7 @@ model NotaFiscal {
   protocolo        String?
   xmlAutorizado    String?  @db.Text
   emitidaEm        DateTime @default(now())
+  
 
   itens         ItemNotaFiscal[]
   movimentacoes Movimentacao[] // vendas (baixa) que originaram esta nota
