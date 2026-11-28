@@ -3,9 +3,9 @@
 // Destino: src/app/(app)/dashboard/page.tsx
 import { useMemo, useState, type ReactNode } from "react";
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { Coins, Boxes, FileText, AlertTriangle, ArrowUp, ArrowDown, ExternalLink, Wallet } from "lucide-react";
+import { Coins, Boxes, FileText, AlertTriangle, ArrowUp, ArrowDown, ExternalLink, Wallet, Info } from "lucide-react";
 import { C, LIMITE_ANUAL_MEI } from "@/lib/constants";
-import { brl, pctVariacao, produtosComEstoqueBaixo, calcularLucroMes, ticketPorFormaPagamento, tendenciaOperacional } from "@/lib/utils";
+import { brl, variacaoNumerica, ehVendaSemNota, produtosComEstoqueBaixo, calcularLucroMes, ticketPorFormaPagamento, tendenciaOperacional } from "@/lib/utils";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -51,52 +51,59 @@ export default function DashboardPage() {
   const [considerarContas, setConsiderarContas] = useState(true);
 
   const { lucroBruto, totalContas, lucroLiquido } = useMemo(
-    () => calcularLucroMes(notas, produtos, contasFixas, considerarContas),
-    [notas, produtos, contasFixas, considerarContas]
+    () => calcularLucroMes(notas, produtos, contasFixas, considerarContas, movimentacoes),
+    [notas, produtos, contasFixas, considerarContas, movimentacoes]
   );
   const lucroExibido = considerarContas ? lucroLiquido : lucroBruto;
 
-  const dadosTicket = useMemo(() => ticketPorFormaPagamento(notas), [notas]);
+  const dadosTicket = useMemo(() => ticketPorFormaPagamento(notas, movimentacoes), [notas, movimentacoes]);
   const dadosTendencia = useMemo(() => tendenciaOperacional(notas, movimentacoes), [notas, movimentacoes]);
 
-  // ---- Faturamento real, calculado a partir das notas do usuário logado ----
-  // (antes vinha fixo de MEI.faturamentoMes/faturamentoAnualAcumulado, que
-  // é o mesmo número pra qualquer conta — agora é por usuário, via "notas"
-  // do AppContext, que já vem filtrado pelo usuarioId no backend).
+  // ---- Faturamento real, por usuário ----
+  // Soma: (1) notas fiscais AUTORIZADAS + (2) vendas da baixa (motivo "Venda")
+  // que ainda NÃO têm nota. Quando a nota da venda é emitida, a venda passa a
+  // ter notaId e deixa de entrar em (2) — o valor passa a vir da nota (1),
+  // então nada é contado duas vezes.
   const faturamento = useMemo(() => {
     const hoje = new Date();
-    const autorizadas = notas.filter((n) => n.statusFiscal === "autorizada");
-
     const mesAnteriorData = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1);
+    const mesmoMes = (iso: string, ref: Date) => {
+      const d = new Date(iso);
+      return d.getMonth() === ref.getMonth() && d.getFullYear() === ref.getFullYear();
+    };
 
-    const doMes = (ref: Date) =>
-      autorizadas.filter((n) => {
-        const d = new Date(n.emitidaEm);
-        return d.getMonth() === ref.getMonth() && d.getFullYear() === ref.getFullYear();
-      });
+    const autorizadas = notas.filter((n) => n.statusFiscal === "autorizada");
+    const vendasSemNota = movimentacoes.filter(ehVendaSemNota);
 
-    const notasMesAtual = doMes(hoje);
-    const notasMesAnterior = doMes(mesAnteriorData);
-    const notasAnoAtual = autorizadas.filter((n) => new Date(n.emitidaEm).getFullYear() === hoje.getFullYear());
+    const somaNotas = (lista: typeof autorizadas) => lista.reduce((a, n) => a + n.valorTotal, 0);
+    const somaVendas = (lista: typeof vendasSemNota) => lista.reduce((a, m) => a + (m.valor ?? 0), 0);
+
+    const notasMesAtual = autorizadas.filter((n) => mesmoMes(n.emitidaEm, hoje));
+    const notasMesAnterior = autorizadas.filter((n) => mesmoMes(n.emitidaEm, mesAnteriorData));
+    const notasAno = autorizadas.filter((n) => new Date(n.emitidaEm).getFullYear() === hoje.getFullYear());
+
+    const vendasMesAtual = vendasSemNota.filter((m) => mesmoMes(m.data, hoje));
+    const vendasMesAnterior = vendasSemNota.filter((m) => mesmoMes(m.data, mesAnteriorData));
+    const vendasAno = vendasSemNota.filter((m) => new Date(m.data).getFullYear() === hoje.getFullYear());
 
     return {
-      mesAtual: notasMesAtual.reduce((a, n) => a + n.valorTotal, 0),
-      mesAnterior: notasMesAnterior.reduce((a, n) => a + n.valorTotal, 0),
-      anualAcumulado: notasAnoAtual.reduce((a, n) => a + n.valorTotal, 0),
+      mesAtual: somaNotas(notasMesAtual) + somaVendas(vendasMesAtual),
+      mesAnterior: somaNotas(notasMesAnterior) + somaVendas(vendasMesAnterior),
+      anualAcumulado: somaNotas(notasAno) + somaVendas(vendasAno),
       qtdMesAtual: notasMesAtual.length,
+      // parcela do mês que veio só da baixa (sem nota emitida)
+      vendasBaixaMes: somaVendas(vendasMesAtual),
     };
-  }, [notas]);
+  }, [notas, movimentacoes]);
 
   if (carregando) return <PageLoading titulo="Dashboard" />;
 
   const totalUnidadesEstoque = produtos.reduce((a, p) => a + p.quantidade, 0);
 
-  const variacaoFaturamento = faturamento.mesAnterior > 0
-    ? ((faturamento.mesAtual - faturamento.mesAnterior) / faturamento.mesAnterior) * 100
-    : 0;
+  const variacaoMes = variacaoNumerica(faturamento.mesAtual, faturamento.mesAnterior);
 
-  const metrics: { label: string; val: string; delta: string; pos?: boolean; neutral?: boolean; icon: ReactNode; glow: string }[] = [
-    { label: "Faturamento do Mês", val: brl(faturamento.mesAtual), delta: `${variacaoFaturamento >= 0 ? "+" : ""}${variacaoFaturamento.toFixed(1).replace(".", ",")}% vs. mês anterior`, pos: faturamento.mesAtual >= faturamento.mesAnterior, icon: <Coins size={22} />, glow: "rgba(72,55,232,0.2)" },
+  const metrics: { label: string; val: string; delta: string; pos?: boolean; neutral?: boolean; icon: ReactNode; glow: string; extra?: number }[] = [
+    { label: "Faturamento do Mês", val: brl(faturamento.mesAtual), delta: `${variacaoMes >= 0 ? "+" : ""}${variacaoMes.toFixed(1).replace(".", ",")}% vs. mês anterior`, pos: variacaoMes >= 0, icon: <Coins size={22} />, glow: "rgba(72,55,232,0.2)", extra: faturamento.vendasBaixaMes },
     { label: "Total em Estoque", val: `${totalUnidadesEstoque} un.`, delta: `${produtos.length} produto${produtos.length !== 1 ? "s" : ""} cadastrado${produtos.length !== 1 ? "s" : ""}`, neutral: true, icon: <Boxes size={22} />, glow: "rgba(0,180,216,0.2)" },
     { label: "Notas Fiscais Emitidas", val: `${notas.length}`, delta: `${faturamento.qtdMesAtual} este mês`, pos: true, icon: <FileText size={22} />, glow: "rgba(87,57,196,0.2)" },
     { label: "Alertas Ativos", val: `${naoLidas}`, delta: naoLidas > 0 ? `${naoLidas} pendente${naoLidas > 1 ? "s" : ""}` : "Tudo em dia", pos: naoLidas === 0, icon: <AlertTriangle size={22} />, glow: "rgba(245,124,0,0.2)" },
@@ -122,6 +129,14 @@ export default function DashboardPage() {
               <div style={{ width: 30, height: 30, borderRadius: 8, background: "rgba(255,255,255,0.04)", display: "flex", alignItems: "center", justifyContent: "center", color: "#9D8DF1" }}>{m.icon}</div>
             </div>
             <p style={{ color: C.white, fontSize: 26, fontWeight: 700, margin: "10px 0 0" }}>{m.val}</p>
+            {m.extra !== undefined && (
+              <p
+              title="Faturamento somente das vendas registradas na baixa de estoque que ainda não tiveram NF-e emitida. Já está incluído no valor acima; quando a nota for emitida, esse valor passa a vir da nota."
+              style={{ color: C.textMuted, fontSize: 12.5, margin: "4px 0 0", display: "flex", alignItems: "center", gap: 4, cursor: "help", width: "fit-content" }}
+              >
+                <Info size={12} /> {brl(m.extra)} em vendas sem nota
+              </p>
+            )}
             <p style={{ color: m.neutral ? C.textMuted : m.pos ? C.green : C.amber, fontSize: 14.5, fontWeight: 500, margin: "7px 0 0", display: "flex", alignItems: "center", gap: 4 }}>
               {m.neutral ? <Boxes size={13} /> : m.pos ? <ArrowUp size={13.5} /> : <ArrowDown size={13.5} />} {m.delta}
             </p>
