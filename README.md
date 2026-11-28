@@ -6,6 +6,28 @@ Projeto de TCC do curso Técnico em Desenvolvimento de Sistemas (Etec Jaraguá).
 
 > **Status:** projeto acadêmico, executado localmente. Não está pronto para produção.
 
+## Telas do Sistema
+
+### Login | Cadastro (Clique para vizualizar melhor)
+<img width="1911" height="956" alt="image" src="https://github.com/user-attachments/assets/0148bb3c-29af-4b05-a5bf-3c33599597fe" />
+<img width="1910" height="947" alt="image" src="https://github.com/user-attachments/assets/e262be3f-51e1-47a9-bd17-b4a365487ff8" />
+
+
+### Dashboard Financeiro e Indicadores (Clique para vizualizar melhor)
+<img width="1917" height="954" alt="image" src="https://github.com/user-attachments/assets/a502b494-80d7-496b-8705-8f3fc88d6683" />
+
+
+### Controle de Estoque | Histórico de Movimentação (Clique para vizualizar melhor)
+
+<img width="1914" height="957" alt="image" src="https://github.com/user-attachments/assets/61641ce3-d972-400d-a76f-23239bca490d" />
+<img width="1918" height="961" alt="image" src="https://github.com/user-attachments/assets/159123a0-d8b2-4e56-9277-375f7be476d5" />
+
+
+
+### Alertas (Clique para vizualizar melhor)
+<img width="1914" height="958" alt="image" src="https://github.com/user-attachments/assets/e838c3c6-26d9-4ff2-872c-d18e1078b21a" />
+
+
 ## Funcionalidades
 
 - Cadastro e login por e-mail e senha, com opção de login com Google (veja as limitações)
