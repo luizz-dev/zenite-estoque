@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { obterUsuarioIdDaSessao } from "@/lib/auth";
 import { MOTIVO_VENDA } from "@/lib/utils";
+import { FORMAS_PAGAMENTO } from "@/lib/constants";
 import { nomeComVariacao } from "@/lib/variacoes";
 import { descreverVariacao, obterVariacao, sincronizarQuantidadeProduto } from "@/lib/estoque-server";
 import { avaliarInconsistenciaFiscal } from "@/lib/fiscal";
@@ -19,7 +20,7 @@ export async function POST(req: NextRequest) {
   const usuarioId = await obterUsuarioIdDaSessao();
   if (!usuarioId) return NextResponse.json({ erro: "Não autenticado." }, { status: 401 });
 
-  const { produtoId, variacaoId, tipo, quantidade, motivo, observacao, valor } = await req.json();
+  const { produtoId, variacaoId, tipo, quantidade, motivo, observacao, valor, formaPagamento } = await req.json();
 
   if (!produtoId || !tipo || !quantidade || quantidade <= 0) {
     return NextResponse.json({ erro: "Dados da movimentação incompletos." }, { status: 400 });
@@ -41,6 +42,11 @@ export async function POST(req: NextRequest) {
   }
   if (ehVenda && valor !== undefined && valor !== null && (typeof valor !== "number" || !(valor > 0))) {
     return NextResponse.json({ erro: "Informe um valor de venda maior que zero." }, { status: 400 });
+  }
+
+  // Venda exige a forma de pagamento (alimenta o Ticket Médio do Dashboard).
+  if (ehVenda && !FORMAS_PAGAMENTO.some((f) => f.v === formaPagamento)) {
+    return NextResponse.json({ erro: "Selecione a forma de pagamento da venda." }, { status: 400 });
   }
 
   try {
@@ -67,7 +73,7 @@ export async function POST(req: NextRequest) {
       const mov = await tx.movimentacao.create({
         data: {
           usuarioId, tipo, item: nomeComVariacao(produto.nome, variacao), quantidade, motivo, observacao,
-          produtoId: produto.id, variacaoId: variacao.id, valor: valorVenda, data: new Date(),
+          produtoId: produto.id, variacaoId: variacao.id, valor: valorVenda, formaPagamento: ehVenda ? formaPagamento : null, data: new Date(),
         },
       });
 

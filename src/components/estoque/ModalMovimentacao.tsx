@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ArrowUpDown, Search, X, AlertTriangle } from "lucide-react";
-import { C } from "@/lib/constants";
+import { C, FORMAS_PAGAMENTO } from "@/lib/constants";
 import { brl, MOTIVO_VENDA } from "@/lib/utils";
 import { rotuloVariacao } from "@/lib/variacoes";
 import { Input, Select, FieldLabel } from "@/components/ui/Input";
@@ -24,6 +24,7 @@ export function ModalMovimentacao({ produtoInicial, variacaoInicialId, onClose }
   const [obs, setObs] = useState("");
   // Valor total da venda digitado pelo usuário; null = usar preço de venda × quantidade.
   const [valorManual, setValorManual] = useState<string | null>(null);
+  const [formaPagamento, setFormaPagamento] = useState("");
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
 
@@ -50,9 +51,10 @@ export function ModalMovimentacao({ produtoInicial, variacaoInicialId, onClose }
     if (tipo === "saida" && qtd > variacao.quantidade) return setErro(`Estoque insuficiente (${rotuloVariacao(variacao) || "Única"}). Disponível: ${variacao.quantidade} un.`);
     if (!motivo) return setErro("Selecione o motivo da movimentação.");
     if (ehVenda && !(valorVenda > 0)) return setErro("Informe o valor da venda.");
+    if (ehVenda && !formaPagamento) return setErro("Selecione a forma de pagamento.");
     setErro("");
     setEnviando(true);
-    const resultado = await registrarMovimentacao({ produtoId: produto.id, variacaoId: variacao.id, tipo, quantidade: Number(qtd), motivo, observacao: obs, ...(ehVenda ? { valor: valorVenda } : {}) });
+    const resultado = await registrarMovimentacao({ produtoId: produto.id, variacaoId: variacao.id, tipo, quantidade: Number(qtd), motivo, observacao: obs, ...(ehVenda ? { valor: valorVenda, formaPagamento } : {}) });
     setEnviando(false);
     if (resultado.ok) onClose();
     else setErro(resultado.erro || "Erro ao registrar a movimentação.");
@@ -131,7 +133,7 @@ export function ModalMovimentacao({ produtoInicial, variacaoInicialId, onClose }
             <div><FieldLabel>Quantidade <span style={{ color: C.red }}>*</span></FieldLabel><Input type="number" min={1} value={qtd} onChange={(e) => setQtd(+e.target.value)} /></div>
             <div>
               <FieldLabel>Motivo <span style={{ color: C.red }}>*</span></FieldLabel>
-              <Select value={motivo} onChange={(e) => { setMotivo(e.target.value); setValorManual(null); }}>
+              <Select value={motivo} onChange={(e) => { setMotivo(e.target.value); setValorManual(null); setFormaPagamento(""); }}>
                 <option value="">Selecione...</option>
                 {motivos.map((m) => <option key={m} value={m}>{m}</option>)}
               </Select>
@@ -147,6 +149,16 @@ export function ModalMovimentacao({ produtoInicial, variacaoInicialId, onClose }
               <p style={{ color: C.textMuted, fontSize: 13, margin: "6px 0 0" }}>
                 Sugerido: preço de venda × quantidade ({brl(valorPadrao)}). Altere se houve desconto. Esta venda entra no faturamento; depois você pode emitir a NF-e dela em Histórico.
               </p>
+            </div>
+          )}
+
+          {ehVenda && (
+            <div>
+              <FieldLabel>Forma de pagamento <span style={{ color: C.red }}>*</span></FieldLabel>
+              <Select value={formaPagamento} onChange={(e) => setFormaPagamento(e.target.value)}>
+                <option value="">Selecione...</option>
+                {FORMAS_PAGAMENTO.map((f) => <option key={f.v} value={f.v}>{f.l}</option>)}
+              </Select>
             </div>
           )}
 

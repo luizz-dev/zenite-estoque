@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Plus, Tag, Info, AlertTriangle, Check, Eye } from "lucide-react";
 import { C } from "@/lib/constants";
 import { UNIDADES } from "@/lib/constants";
-import { brl, pctMargem } from "@/lib/utils";
+import { brl } from "@/lib/utils";
 import { Card } from "@/components/ui/Card";
 import { Input, FieldLabel } from "@/components/ui/Input";
 import { BtnPrimary, BtnGhost } from "@/components/ui/Button";
@@ -13,18 +13,26 @@ import { Topbar } from "@/components/layout/Topbar";
 import { useApp } from "@/context/AppContext";
 import { EditorVariacoes, linhaVazia, linhasParaEntrada, validarLinhas, type LinhaVariacao } from "@/components/estoque/EditorVariacoes";
 import { rotuloVariacao } from "@/lib/variacoes";
+import { CampoNcm } from "@/components/estoque/CampoNcm";
+import { ncmValido, MSG_NCM_INVALIDO } from "@/lib/ncm";
 
 const FORM_VAZIO = { nome: "", sku: "", categoria: "", unidade: "UN", quantidadeMinima: "8", precoCusto: "", precoVenda: "", fornecedor: "", ncm: "", descricao: "" };
 const STEPS = ["Identificação", "Precificação", "Detalhes", "Revisão"];
 const STEP_TITULOS = ["Identificação do Produto", "Precificação e Variações", "Detalhes e Informações Técnicas", "Revisão Final"];
-const STEP_SUBS = ["Nome, SKU, categoria e unidade de medida", "Preços, variações (tamanho/cor) com estoque e cálculo de margem", "Fornecedor, NCM e descrição técnica do produto", "Confira todos os dados antes de cadastrar"];
+const STEP_SUBS = ["Nome, SKU, categoria e unidade de medida", "Preços, variações (tamanho/cor) com estoque e cálculo da margem bruta", "Fornecedor, NCM e descrição técnica do produto", "Confira todos os dados antes de cadastrar"];
 const STEP_DICAS = [
   "Use nomes descritivos e padronizados — facilita a busca no estoque e a identificação na NF-e.",
-  "Margens abaixo de 25% podem comprometer a saúde financeira do negócio.",
+  "Margem bruta abaixo de 30% é insuficiente para cobrir despesas; a partir de 50% é saudável.",
   "O NCM incorreto é a principal causa de rejeição de notas fiscais pela SEFAZ.",
   "Após cadastrar, o produto já estará disponível para emissão de NF-e imediatamente.",
 ];
 const inputStyle = { fontSize: 16 };
+
+// Faixas de Margem Bruta (lucro ÷ preço de venda) — referência para varejo de roupas:
+// verde = saudável (≥ 50%), amarelo = intermediária (30% a 49,9%), vermelho = insuficiente (< 30%).
+const MARGEM_VERDE = 50;
+const MARGEM_AMARELA = 30;
+const corMargem = (m: number) => (m >= MARGEM_VERDE ? C.green : m >= MARGEM_AMARELA ? C.amber : C.red);
 
 // Item da lista de sugestões de categoria — hover via estado local (mesmo
 // padrão do NavItem da Sidebar), sem mexer direto no style do DOM.
@@ -92,7 +100,8 @@ export default function CadastrarItemPage() {
   };
   // ----------------------------------------------------------------------
 
-  const margem = form.precoCusto && form.precoVenda ? pctMargem(+form.precoCusto, +form.precoVenda) : null;
+  // Margem Bruta = lucro ÷ PREÇO DE VENDA (ex.: custo 100, venda 200 → 50%).
+  const margemBruta = +form.precoCusto > 0 && +form.precoVenda > 0 ? (((+form.precoVenda - +form.precoCusto) / +form.precoVenda) * 100).toFixed(1) : null;
   const lucroUn = form.precoCusto && form.precoVenda ? brl(+form.precoVenda - +form.precoCusto) : null;
   const totalQtd = linhas.reduce((a, l) => a + (Number(l.quantidade) || 0), 0);
   const valorEstoque = form.precoVenda && totalQtd ? brl(+form.precoVenda * totalQtd) : null;
@@ -116,6 +125,7 @@ export default function CadastrarItemPage() {
     if (s === 3) {
       if (!form.fornecedor.trim()) return "Informe o fornecedor.";
       if (!form.ncm.trim()) return "Informe o código NCM.";
+      if (!ncmValido(form.ncm)) return MSG_NCM_INVALIDO;
     }
     return null;
   };
@@ -287,7 +297,7 @@ export default function CadastrarItemPage() {
                 {(form.precoCusto || form.precoVenda || totalQtd > 0) && (
                   <div style={{ gridColumn: "1/-1", border: `1px solid ${C.border}`, background: "rgba(255,255,255,0.02)", borderRadius: 12, padding: 16, display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12 }}>
                     {[
-                      ["Margem Bruta", margem ? `${margem}%` : "—", margem ? (+margem >= 40 ? C.green : +margem >= 25 ? C.amber : C.red) : C.textMuted],
+                      ["Margem Bruta", margemBruta ? `${margemBruta}%` : "—", margemBruta ? corMargem(+margemBruta) : C.textMuted],
                       ["Lucro por Un.", lucroUn || "—", C.white],
                       ["Valor Inicial do Est.", valorEstoque || "—", C.white],
                     ].map(([l, v, color]) => (
@@ -310,7 +320,7 @@ export default function CadastrarItemPage() {
                   </div>
                   <div>
                     <FieldLabel>Código NCM <span style={{ color: C.red }}>*</span> <span style={{ color: C.cyan, fontSize: 14 }}>← obrigatório para NF-e</span></FieldLabel>
-                    <Input value={form.ncm} onChange={(e) => set("ncm", e.target.value)} placeholder="Ex: 6104.4200" />
+                    <CampoNcm value={form.ncm} onChange={(v) => set("ncm", v)} />
                     <p style={{ color: C.textMuted, fontSize: 14.5, margin: "5px 0 0" }}>Nomenclatura Comum do Mercosul — cada tipo de peça pode ter um NCM diferente</p>
                   </div>
                 </div>
@@ -346,7 +356,7 @@ export default function CadastrarItemPage() {
                       ["Estoque Inicial (total)", totalQtd + " un."], ["Qtd. Mínima", (form.quantidadeMinima || "8") + " un."],
                       ["Fornecedor", form.fornecedor || "—"], ["NCM", form.ncm || "—"],
                       ["Preço Custo", form.precoCusto ? brl(+form.precoCusto) : "—"], ["Preço Venda", form.precoVenda ? brl(+form.precoVenda) : "—"],
-                      margem ? ["Margem", `${margem}%`] : null, lucroUn ? ["Lucro/Un.", lucroUn] : null,
+                      margemBruta ? ["Margem Bruta", `${margemBruta}%`] : null, lucroUn ? ["Lucro/Un.", lucroUn] : null,
                     ].filter((x): x is [string, string] => x !== null).map(([k, v]) => (
                       <div key={k}><p style={{ color: C.textMuted, fontSize: 14, margin: 0 }}>{k}</p><p style={{ color: C.white, fontSize: 14, fontWeight: 500, margin: "2px 0 0" }}>{v}</p></div>
                     ))}
@@ -414,12 +424,12 @@ export default function CadastrarItemPage() {
               <div style={{ display: "flex", justifyContent: "space-between" }}><span style={{ color: C.textMuted, fontSize: 14 }}>Estoque (total)</span><span style={{ color: C.textSec, fontSize: 14.5, fontWeight: 500 }}>{totalQtd} un. · {linhas.length} variaç{linhas.length === 1 ? "ão" : "ões"}</span></div>
               <div style={{ display: "flex", justifyContent: "space-between" }}><span style={{ color: C.textMuted, fontSize: 14 }}>Fornecedor</span><span style={{ color: C.textSec, fontSize: 14.5, fontWeight: 500 }}>{form.fornecedor || "—"}</span></div>
               <div style={{ display: "flex", justifyContent: "space-between" }}><span style={{ color: C.textMuted, fontSize: 14 }}>NCM</span><span style={{ color: C.textSec, fontSize: 14.5, fontWeight: 500 }}>{form.ncm || "—"}</span></div>
-              {margem && (
+              {margemBruta && (
                 <>
                   <div style={{ height: 1, background: C.border, margin: "2px 0" }} />
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
                     <span style={{ color: C.textMuted, fontSize: 14 }}>Margem Bruta</span>
-                    <span style={{ color: +margem >= 40 ? C.green : +margem >= 25 ? C.amber : C.red, fontSize: 14.5, fontWeight: 700 }}>{margem}%</span>
+                    <span style={{ color: corMargem(+margemBruta), fontSize: 14.5, fontWeight: 700 }}>{margemBruta}%</span>
                   </div>
                 </>
               )}

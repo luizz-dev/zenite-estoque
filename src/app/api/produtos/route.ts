@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { obterUsuarioIdDaSessao } from "@/lib/auth";
 import { gerarSkuVariacao, validarVariacoes } from "@/lib/variacoes";
+import { normalizarNcm, ncmValido, MSG_NCM_INVALIDO } from "@/lib/ncm";
 import { comVariacoesOrdenadas, garantirVariacoes } from "@/lib/estoque-server";
 
 export async function GET() {
@@ -29,6 +30,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ erro: "Nome, SKU e NCM são obrigatórios." }, { status: 400 });
   }
 
+  if (!ncmValido(dados.ncm)) return NextResponse.json({ erro: MSG_NCM_INVALIDO }, { status: 400 });
+
   // Variações são obrigatórias: o estoque de cada tamanho/cor é controlado separadamente.
   const validacao = validarVariacoes(dados.variacoes);
   if ("erro" in validacao) return NextResponse.json({ erro: validacao.erro }, { status: 400 });
@@ -54,7 +57,7 @@ export async function POST(req: NextRequest) {
         precoCusto: Number(dados.precoCusto) || 0,
         precoVenda: Number(dados.precoVenda) || 0,
         fornecedor: dados.fornecedor || null,
-        ncm: dados.ncm,
+        ncm: normalizarNcm(dados.ncm),
         descricao: dados.descricao || null,
         variacoes: {
           create: variacoes.map((v) => ({

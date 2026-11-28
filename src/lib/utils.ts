@@ -90,13 +90,23 @@ export const calcularLucroMes = (
 };
 
 /** Ticket médio e total por forma de pagamento — alimenta o gráfico do Dashboard. */
-export const ticketPorFormaPagamento = (notas: NotaFiscal[]) => {
+export const ticketPorFormaPagamento = (notas: NotaFiscal[], movimentacoes: Movimentacao[] = []) => {
   const doMes = notasDoMesAtual(notas);
+  const agora = new Date();
+  // Vendas da baixa que ainda não têm nota (as com nota já entram pela própria NF-e).
+  const vendasMes = movimentacoes.filter((m) => {
+    if (!ehVendaSemNota(m) || !m.formaPagamento) return false;
+    const d = new Date(m.data);
+    return d.getMonth() === agora.getMonth() && d.getFullYear() === agora.getFullYear();
+  });
   return FORMAS_PAGAMENTO.map((f) => {
-    const nts = doMes.filter((n) => n.formaPagamento === f.v);
-    const total = nts.reduce((a, n) => a + n.valorTotal, 0);
-    const ticketMedio = nts.length ? total / nts.length : 0;
-    return { forma: f.l, total, ticketMedio, qtd: nts.length };
+    const valores = [
+      ...doMes.filter((n) => n.formaPagamento === f.v).map((n) => n.valorTotal),
+      ...vendasMes.filter((m) => m.formaPagamento === f.v).map((m) => m.valor ?? 0),
+    ];
+    const total = valores.reduce((a, v) => a + v, 0);
+    const ticketMedio = valores.length ? total / valores.length : 0;
+    return { forma: f.l, total, ticketMedio, qtd: valores.length };
   }).filter((r) => r.qtd > 0);
 };
 

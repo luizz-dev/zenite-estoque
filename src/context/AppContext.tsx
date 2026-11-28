@@ -33,7 +33,7 @@ interface AppContextValue {
   excluirProduto: (id: string) => Promise<void>;
 
   emitirNota: (payload: NovaNotaPayload) => Promise<{ ok: boolean; erro?: string }>;
-  registrarMovimentacao: (dados: { produtoId: string; tipo: "entrada" | "saida"; quantidade: number; motivo: string; observacao?: string; valor?: number; variacaoId?: string }) => Promise<{ ok: boolean; erro?: string }>;
+  registrarMovimentacao: (dados: { produtoId: string; tipo: "entrada" | "saida"; quantidade: number; motivo: string; observacao?: string; valor?: number; formaPagamento?: string; variacaoId?: string }) => Promise<{ ok: boolean; erro?: string }>;
 
   marcarNotificacaoLida: (id: string) => Promise<void>;
   marcarTodasLidas: () => Promise<void>;

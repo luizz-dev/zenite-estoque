@@ -8,11 +8,13 @@ import { Input, FieldLabel } from "@/components/ui/Input";
 import { BtnPrimary, BtnGhost, BtnIcon } from "@/components/ui/Button";
 import { useApp } from "@/context/AppContext";
 import { EditorVariacoes, linhasParaEntrada, validarLinhas, type LinhaVariacao } from "@/components/estoque/EditorVariacoes";
+import { CampoNcm } from "@/components/estoque/CampoNcm";
+import { normalizarNcm, ncmValido, MSG_NCM_INVALIDO } from "@/lib/ncm";
 import type { Produto } from "@/lib/types";
 
 export function ModalEditProduto({ produto, onClose }: { produto: Produto; onClose: () => void }) {
   const { editarProduto, produtos } = useApp();
-  const [form, setForm] = useState({ nome: produto.nome, sku: produto.sku, categoria: produto.categoria, ncm: produto.ncm, precoCusto: produto.precoCusto, precoVenda: produto.precoVenda });
+  const [form, setForm] = useState({ nome: produto.nome, sku: produto.sku, categoria: produto.categoria, ncm: normalizarNcm(produto.ncm), precoCusto: produto.precoCusto, precoVenda: produto.precoVenda });
   const [linhas, setLinhas] = useState<LinhaVariacao[]>(() =>
     (produto.variacoes ?? []).map((v) => ({ id: v.id, tamanho: v.tamanho, cor: v.cor, quantidade: String(v.quantidade) }))
   );
@@ -26,6 +28,7 @@ export function ModalEditProduto({ produto, onClose }: { produto: Produto; onClo
   );
 
   const salvar = async () => {
+    if (!ncmValido(form.ncm)) return setErro(MSG_NCM_INVALIDO);
     const msg = validarLinhas(linhas);
     if (msg) return setErro(msg);
     setErro("");
@@ -57,7 +60,7 @@ export function ModalEditProduto({ produto, onClose }: { produto: Produto; onClo
             <div style={{ gridColumn: "1/-1" }}><FieldLabel>Nome do Produto</FieldLabel><Input value={form.nome} onChange={(e) => set("nome", e.target.value)} /></div>
             <div><FieldLabel>SKU</FieldLabel><Input value={form.sku} onChange={(e) => set("sku", e.target.value)} /></div>
             <div><FieldLabel>Categoria</FieldLabel><Input value={form.categoria} onChange={(e) => set("categoria", e.target.value)} /></div>
-            <div><FieldLabel>NCM</FieldLabel><Input value={form.ncm} onChange={(e) => set("ncm", e.target.value)} /></div>
+            <div><FieldLabel>NCM</FieldLabel><CampoNcm value={form.ncm} onChange={(v) => set("ncm", v)} /></div>
             <div />
             <div><FieldLabel>Preço de Custo (R$)</FieldLabel><Input type="number" value={form.precoCusto} onChange={(e) => set("precoCusto", +e.target.value)} /></div>
             <div><FieldLabel>Preço de Venda (R$)</FieldLabel><Input type="number" value={form.precoVenda} onChange={(e) => set("precoVenda", +e.target.value)} /></div>

@@ -7,7 +7,7 @@ export interface Usuario {
   id: string;
   nome: string;
   email: string;
-  celular: string;
+  celular?: string | null;
   cpfCnpj?: string | null;
   cep?: string | null;
   endereco?: string | null;
@@ -27,6 +27,7 @@ export interface Empresa {
   numero: string;
   bairro: string;
   cidade: string;
+  cMunicipio: string;
   certificadoNome: string;
 }
 
@@ -111,6 +112,9 @@ export interface NotaFiscal {
   valorTotal: number;
   statusFiscal: StatusFiscal;
   motivoRejeicao?: string | null;
+  chaveAcesso?: string | null;
+  protocolo?: string | null;
+  xmlAutorizado?: string | null;
   emitidaEm: string;
   itens: ItemNotaFiscal[];
 }
@@ -151,6 +155,7 @@ export interface Movimentacao {
   data: string;
   // NOVO (baixa com motivo "Venda")
   valor?: number | null;      // valor total da venda (R$)
+  formaPagamento?: string | null; // forma de pagamento da venda (baixa "Venda")
   produtoId?: string | null;  // produto movimentado
   notaId?: string | null;     // NF-e emitida para esta venda (null = sem nota ainda)
   variacaoId?: string | null; // variação (tamanho/cor) movimentada

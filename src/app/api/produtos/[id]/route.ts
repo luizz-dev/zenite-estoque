@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { obterUsuarioIdDaSessao } from "@/lib/auth";
 import { gerarSkuVariacao, validarVariacoes } from "@/lib/variacoes";
+import { normalizarNcm, ncmValido, MSG_NCM_INVALIDO } from "@/lib/ncm";
 import { comVariacoesOrdenadas, garantirVariacoes, sincronizarQuantidadeProduto } from "@/lib/estoque-server";
 
 interface Params { params: Promise<{ id: string }> }
@@ -13,6 +14,8 @@ export async function PUT(req: NextRequest, { params }: Params) {
 
   const { id } = await params;
   const dados = await req.json();
+
+  if (dados.ncm !== undefined && !ncmValido(dados.ncm)) return NextResponse.json({ erro: MSG_NCM_INVALIDO }, { status: 400 });
 
   // Se o formulário mandou as variações, elas são validadas antes de tocar no banco.
   let variacoesEntrada: ReturnType<typeof validarVariacoes> | null = null;
@@ -38,7 +41,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
           precoCusto: dados.precoCusto !== undefined ? Number(dados.precoCusto) : undefined,
           precoVenda: dados.precoVenda !== undefined ? Number(dados.precoVenda) : undefined,
           quantidadeMinima: dados.quantidadeMinima !== undefined ? Number(dados.quantidadeMinima) : undefined,
-          ncm: dados.ncm,
+          ncm: dados.ncm !== undefined ? normalizarNcm(dados.ncm) : undefined,
         },
       });
 

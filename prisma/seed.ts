@@ -56,13 +56,13 @@ async function main() {
     nome: string; sku: string; categoria: string; precoVenda: number; precoCusto: number; fornecedor: string; ncm: string;
     variacoes: [string, string, number][];
   }[] = [
-    { nome: "Vestido Midi Estampado", sku: "VST-0021", categoria: "Vestidos", precoVenda: 129.9, precoCusto: 70.0, fornecedor: "Textil Bom Tecido", ncm: "6104.4200",
+    { nome: "Vestido Midi Estampado", sku: "VST-0021", categoria: "Vestidos", precoVenda: 129.9, precoCusto: 70.0, fornecedor: "Textil Bom Tecido", ncm: "61044200",
       variacoes: [["P", "Floral", 10], ["M", "Floral", 14], ["G", "Floral", 12], ["M", "Azul", 6]] },
-    { nome: "Calça Wide Leg Jeans", sku: "CLW-0114", categoria: "Calças", precoVenda: 159.0, precoCusto: 85.0, fornecedor: "Jeans Brasil", ncm: "6103.4100",
+    { nome: "Calça Wide Leg Jeans", sku: "CLW-0114", categoria: "Calças", precoVenda: 159.0, precoCusto: 85.0, fornecedor: "Jeans Brasil", ncm: "61034100",
       variacoes: [["38", "Azul", 3], ["40", "Azul", 3], ["42", "Preto", 2]] },
-    { nome: "Blusa Tricot Gola Alta", sku: "BLT-0309", categoria: "Blusas", precoVenda: 89.9, precoCusto: 42.0, fornecedor: "Malhas SP", ncm: "6110.2000",
+    { nome: "Blusa Tricot Gola Alta", sku: "BLT-0309", categoria: "Blusas", precoVenda: 89.9, precoCusto: 42.0, fornecedor: "Malhas SP", ncm: "61102000",
       variacoes: [["P", "Off white", 20], ["M", "Off white", 25], ["G", "Off white", 20]] },
-    { nome: "Jaqueta Jeans Oversized", sku: "JJO-0042", categoria: "Jaquetas", precoVenda: 219.9, precoCusto: 120.0, fornecedor: "Jeans Brasil", ncm: "6201.9300",
+    { nome: "Jaqueta Jeans Oversized", sku: "JJO-0042", categoria: "Jaquetas", precoVenda: 219.9, precoCusto: 120.0, fornecedor: "Jeans Brasil", ncm: "62019300",
       variacoes: [["Único", "Azul", 3]] },
   ];
 

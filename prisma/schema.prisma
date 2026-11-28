@@ -191,6 +191,8 @@ model Movimentacao {
   // notaId    = NF-e emitida para esta venda (null = venda ainda sem nota)
   // produtoId = produto movimentado (o campo "item" continua guardando o nome)
   valor     Float?
+  // Forma de pagamento da venda (código FORMAS_PAGAMENTO, ex.: "01" = Dinheiro); só em baixas "Venda"
+  formaPagamento String?
   produtoId String?
   produto   Produto?    @relation(fields: [produtoId], references: [id], onDelete: SetNull)
   notaId    String?
