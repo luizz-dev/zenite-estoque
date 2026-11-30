@@ -1,4 +1,4 @@
-import { Plus, FileText, ArrowUpDown, Bell, Wallet } from "lucide-react";
+import { Plus, FileText, ArrowUpDown, Bell, Wallet, Archive } from "lucide-react";
 import { C } from "@/lib/constants";
 import { Card } from "@/components/ui/Card";
 import { Topbar } from "@/components/layout/Topbar";
@@ -19,6 +19,10 @@ const GUIAS = [
   {
     icon: <Bell size={22} />, titulo: "Como usar a Central de Alertas",
     passos: ["Acesse Alertas no menu lateral para ver todas as notificações.", "Filtre por Estoque, Fiscal, MEI ou Sistema conforme a prioridade.", "Clique em uma notificação não lida para marcá-la como lida.", "Fique de olho nos alertas de MEI e DAS para não perder prazos."],
+  },
+  {
+    icon: <Archive size={22} />, titulo: "Como arquivar, ver e desarquivar produtos",
+    passos: ["Em Visualização do Estoque, clique na lixeira do produto. Se ele já foi usado em uma NF-e, não pode ser excluído: a janela oferece \"Arquivar produto\".", "Produto arquivado some do estoque, das baixas, das novas notas, dos alertas e do Dashboard. O histórico e as notas antigas continuam guardados.", "Para ver os arquivados, abra o filtro de status (\"Todos os status\") e escolha \"Arquivados\".", "Na lista de arquivados, clique em \"Desarquivar\" para devolver o produto ao estoque, com o mesmo saldo que ele tinha."],
   },
   {
     icon: <Wallet size={22} />, titulo: "Como cadastrar contas/despesas fixas",

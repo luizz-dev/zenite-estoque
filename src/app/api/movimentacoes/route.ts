@@ -54,6 +54,7 @@ export async function POST(req: NextRequest) {
       // findFirst com usuarioId — não dá mais pra mexer no produto de outro usuário.
       const produto = await tx.produto.findFirst({ where: { id: produtoId, usuarioId } });
       if (!produto) throw new Error("Produto não encontrado.");
+      if (produto.arquivado) throw new Error("Produto arquivado. Desarquive-o em Estoque para movimentar.");
 
       // O estoque é controlado por variação (tamanho/cor).
       const variacao = await obterVariacao(tx, usuarioId, produto.id, variacaoId);

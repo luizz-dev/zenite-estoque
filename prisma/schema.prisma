@@ -73,6 +73,8 @@ model Produto {
   fornecedor       String?
   ncm              String
   descricao        String?
+  // Arquivado: sai do estoque, das buscas e dos totais, mas o histórico e as notas ficam.
+  arquivado        Boolean  @default(false)
   criadoEm         DateTime @default(now())
   atualizadoEm     DateTime @updatedAt
 

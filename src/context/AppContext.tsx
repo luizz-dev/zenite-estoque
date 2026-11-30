@@ -11,7 +11,8 @@ interface AppContextValue {
   carregando: boolean;
   usuario: Usuario | null;
   empresa: Empresa | null;
-  produtos: Produto[];
+  produtos: Produto[]; // só os ATIVOS (arquivados ficam fora de tudo)
+  produtosArquivados: Produto[];
   notas: NotaFiscal[];
   movimentacoes: Movimentacao[];
   notificacoes: Notificacao[];
@@ -31,6 +32,8 @@ interface AppContextValue {
   criarProduto: (dados: Partial<Omit<Produto, "variacoes">> & { variacoes: VariacaoEntrada[] }) => Promise<void>;
   editarProduto: (id: string, dados: Partial<Omit<Produto, "variacoes">> & { variacoes?: VariacaoEntrada[] }) => Promise<void>;
   excluirProduto: (id: string) => Promise<void>;
+  arquivarProduto: (id: string) => Promise<void>;
+  desarquivarProduto: (id: string) => Promise<void>;
 
   emitirNota: (payload: NovaNotaPayload) => Promise<{ ok: boolean; erro?: string }>;
   registrarMovimentacao: (dados: { produtoId: string; tipo: "entrada" | "saida"; quantidade: number; motivo: string; observacao?: string; valor?: number; formaPagamento?: string; variacaoId?: string }) => Promise<{ ok: boolean; erro?: string }>;
@@ -77,7 +80,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [carregando, setCarregando] = useState(true);
   const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [empresa, setEmpresa] = useState<Empresa | null>(null);
-  const [produtos, setProdutos] = useState<Produto[]>([]);
+  const [todosProdutos, setProdutos] = useState<Produto[]>([]);
+  const produtos = useMemo(() => todosProdutos.filter((p) => !p.arquivado), [todosProdutos]);
+  const produtosArquivados = useMemo(() => todosProdutos.filter((p) => p.arquivado), [todosProdutos]);
   const [notas, setNotas] = useState<NotaFiscal[]>([]);
   const [movimentacoes, setMovimentacoes] = useState<Movimentacao[]>([]);
   const [notificacoes, setNotificacoes] = useState<Notificacao[]>([]);
@@ -161,6 +166,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await fetchJson(`/api/produtos/${id}`, { method: "DELETE" });
     setProdutos((ps) => ps.filter((p) => p.id !== id));
   };
+
+  const alterarArquivamento = async (id: string, arquivado: boolean) => {
+    const atualizado = await fetchJson<Produto>(`/api/produtos/${id}`, { method: "PATCH", body: JSON.stringify({ arquivado }) });
+    setProdutos((ps) => ps.map((p) => (p.id === id ? atualizado : p)));
+  };
+  const arquivarProduto: AppContextValue["arquivarProduto"] = (id) => alterarArquivamento(id, true);
+  const desarquivarProduto: AppContextValue["desarquivarProduto"] = (id) => alterarArquivamento(id, false);
 
   const emitirNota: AppContextValue["emitirNota"] = async (payload) => {
     try {
@@ -268,9 +280,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   return (
     <AppContext.Provider value={{
-      carregando, usuario, empresa, produtos, notas, movimentacoes, notificacoes, contasFixas, assinatura, alertasVencimento, naoLidas,
+      carregando, usuario, empresa, produtos, produtosArquivados, notas, movimentacoes, notificacoes, contasFixas, assinatura, alertasVencimento, naoLidas,
       recarregarTudo, definirUsuario: setUsuario, limparEstado,
-      criarProduto, editarProduto, excluirProduto,
+      criarProduto, editarProduto, excluirProduto, arquivarProduto, desarquivarProduto,
       emitirNota, registrarMovimentacao,
       marcarNotificacaoLida, marcarTodasLidas,
       salvarDadosFiscais,

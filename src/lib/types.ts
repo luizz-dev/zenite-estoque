@@ -62,6 +62,7 @@ export interface Produto {
   fornecedor?: string | null;
   ncm: string;
   descricao?: string | null;
+  arquivado?: boolean; // arquivado: fora do estoque, das buscas e dos totais
   variacoes: VariacaoProduto[]; // sempre ao menos uma
 }
 
