@@ -253,8 +253,8 @@ export async function POST(req: NextRequest) {
       // #20: nota autorizada pode equalizar (e liberar novo aviso) as saídas × NF-e do mês.
       await avaliarInconsistenciaFiscal(tx, usuarioId);
 
-      return nota;
-    });
+          return nota;
+    }, { maxWait: 10000, timeout: 60000 });
 
     return NextResponse.json({
       ...resultado,

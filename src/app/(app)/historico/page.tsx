@@ -1,9 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Filter, ChevronDown, ChevronLeft, ChevronRight, FileText } from "lucide-react";
+import { Filter, ChevronDown, ChevronLeft, ChevronRight, FileText, Printer } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Filter, ChevronDown, ChevronLeft, ChevronRight, Printer } from "lucide-react";
 import { C, STATUS_FISCAL_INFO } from "@/lib/constants";
 import { FORMAS_PAGAMENTO } from "@/lib/constants";
 import { brl, MOTIVO_VENDA } from "@/lib/utils";
@@ -21,8 +20,6 @@ const ITENS_POR_PAGINA = 10;
 
 type Evento =
   | { tipo: "entrada" | "saida"; id: string; item: string; qtd: number; motivo?: string | null; observacao?: string | null; data: string; valor?: number | null; notaId?: string | null; mov: Movimentacao }
-  | { tipo: "nfe"; id: string; numero: number; itens: { nome: string; sku: string; ncm: string; cfop: string; quantidade: number; valorUnitario: number }[]; valorTotal: number; destinatarioNome: string; destinatarioDoc: string; destinatarioUf: string; formaPagamento: string; statusFiscal: StatusFiscal; motivoRejeicao?: string | null; data: string };
-  | { tipo: "entrada" | "saida"; id: string; item: string; qtd: number; motivo?: string | null; observacao?: string | null; data: string }
   | { tipo: "nfe"; id: string; numero: number; itens: { nome: string; sku: string; ncm: string; cfop: string; quantidade: number; valorUnitario: number }[]; valorTotal: number; destinatarioNome: string; destinatarioDoc: string; destinatarioUf: string; formaPagamento: string; statusFiscal: StatusFiscal; motivoRejeicao?: string | null; temDanfe?: boolean; data: string };
 
 export default function HistoricoPage() {
