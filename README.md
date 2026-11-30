@@ -152,10 +152,10 @@ O certificado gerado por `nfe/gerar_certificado_teste.php` é autoassinado e **n
 Projeto desenvolvido por uma equipe de 4 pessoas.
 
 **Luiz Eduardo Leite Alves**: liderança da equipe, interface visual, front-end e parte do back-end.
-[GitHub](https://github.com/luizz-dev) · [LinkedIn](https://www.linkedin.com/in/luiz-alves-leite/)
+[GitHub](https://github.com/luizz-dev) · [LinkedIn](https://www.linkedin.com/in/luiz-alves-leite/)  
 **Luisa Sales**: Desiner, interface visual, front-end.
-[GitHub](https://github.com/salescr) · [LinkedIn](https://www.linkedin.com/in/luisa-cristina-sales)
+[GitHub](https://github.com/salescr) · [LinkedIn](https://www.linkedin.com/in/luisa-cristina-sales)  
 **Gabriel Lacerda**: Banco de Dados,Responsavel pela integração com o SEFAZ.
-[GitHub](https://github.com/GabrielRLac)
+[GitHub](https://github.com/GabrielRLac)  · [LinkedIn](https://www.linkedin.com/in/gabriel-da-rocha-de-lacerda-861886406/).  
 **Aquiles Vinicius**: Documentação, parte do back-end, auxilar na integração de NFE.
-[GitHub](https://github.com/AquilesVinicius)
+[GitHub](https://github.com/AquilesVinicius) · [LinkedIn](https://www.linkedin.com/in/aquiles-vinicius-3783062b4/)).  
