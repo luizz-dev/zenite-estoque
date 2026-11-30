@@ -10,6 +10,7 @@ import { BtnGhost } from "@/components/ui/Button";
 import { Topbar } from "@/components/layout/Topbar";
 import { useApp } from "@/context/AppContext";
 import { ModalAssinatura } from "@/components/perfil/ModalAssinatura";
+import { ModalEditarNome } from "@/components/perfil/ModalEditarNome";
 import { PageLoading } from "@/components/ui/Loading";
 
 function LinhaAssinatura({ label, valor, corValor }: { label: string; valor: string; corValor?: string }) {
@@ -26,6 +27,7 @@ export default function PerfilPage() {
   const router = useRouter();
   const [modalAssinatura, setModalAssinatura] = useState<false | "plano" | "cancelar">(false);
   const [saindo, setSaindo] = useState(false);
+  const [editandoNome, setEditandoNome] = useState(false);
 
   if (carregando) return <PageLoading titulo="Perfil & Configurações" />;
 
@@ -48,6 +50,7 @@ export default function PerfilPage() {
 
       <div style={{ display: "grid", gridTemplateColumns: "300px 1fr", gap: 14, alignItems: "start" }}>
         {/* Coluna esquerda — perfil do usuário e dados fiscais resumidos */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <Card style={{
           textAlign: "center",
           background: `radial-gradient(circle at 50% 0%, rgba(72,55,232,0.16), transparent 60%), ${C.card}`,
@@ -60,11 +63,11 @@ export default function PerfilPage() {
             }}>
               {iniciais}
             </div>
-            <button style={{
+            <button onClick={() => setEditandoNome(true)} style={{
               position: "absolute", bottom: 2, right: -2, width: 26, height: 26, borderRadius: "50%",
               background: C.orange, border: `2px solid ${C.card}`, color: C.white, display: "flex",
               alignItems: "center", justifyContent: "center", cursor: "pointer",
-            }} title="Alterar foto">
+            }} title="Alterar nome" aria-label="Alterar nome">
               <Pencil size={16} />
             </button>
           </div>
@@ -94,7 +97,18 @@ export default function PerfilPage() {
               </div>
             </div>
           </div>
+
         </Card>
+
+        <button onClick={sair} disabled={saindo} style={{
+          width: "100%", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "12px 16px", borderRadius: 12,
+          border: "1px solid rgba(248,113,113,0.45)", background: "rgba(248,113,113,0.08)", color: C.red, fontSize: 14,
+          fontWeight: 700, letterSpacing: "0.03em", cursor: saindo ? "not-allowed" : "pointer", opacity: saindo ? 0.6 : 1,
+          textTransform: "uppercase",
+        }}>
+          <LogOut size={18} /> {saindo ? "Saindo..." : "Sair da Conta"}
+        </button>
+        </div>
 
         {/* Coluna direita — configurações fiscais + assinatura */}
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -153,17 +167,7 @@ export default function PerfilPage() {
         </div>
       </div>
 
-      <div style={{ display: "flex", justifyContent: "center", marginTop: 14 }}>
-        <button onClick={sair} disabled={saindo} style={{
-          display: "inline-flex", alignItems: "center", gap: 8, padding: "12px 28px", borderRadius: 12,
-          border: `1px solid ${C.red}`, background: "rgba(248,113,113,0.06)", color: C.red, fontSize: 15,
-          fontWeight: 700, letterSpacing: "0.03em", cursor: saindo ? "not-allowed" : "pointer", opacity: saindo ? 0.6 : 1,
-          textTransform: "uppercase",
-        }}>
-          <LogOut size={18} /> {saindo ? "Saindo..." : "Sair da Conta"}
-        </button>
-      </div>
-
+      {editandoNome && <ModalEditarNome onClose={() => setEditandoNome(false)} />}
       {modalAssinatura && <ModalAssinatura modoInicial={modalAssinatura} onClose={() => setModalAssinatura(false)} />}
     </div>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useMemo, useState } from "react";
-import { Filter, Info, Package, BarChart3, AlertTriangle, Trash2, Tag, ArrowUp, FileText, Pencil, ArrowUpDown, ChevronDown } from "lucide-react";
+import { Filter, Info, Package, BarChart3, AlertTriangle, Trash2, Tag, ArrowUp, FileText, Pencil, ArrowUpDown, ChevronDown, Archive, ArchiveRestore } from "lucide-react";
 import { C } from "@/lib/constants";
 import { brl, pctMargem, getStatusEstoque } from "@/lib/utils";
 import { Card } from "@/components/ui/Card";
@@ -24,11 +24,11 @@ const TONE_STATUS: Record<StatusEstoque, "green" | "amber" | "red" | "muted"> = 
 const LABEL_STATUS: Record<StatusEstoque, string> = { ativo: "Ativo", alerta: "Alerta", critico: "Crítico", esgotado: "Esgotado" };
 
 export default function EstoquePage() {
-  const { produtos, empresa, carregando } = useApp();
+  const { produtos, produtosArquivados, desarquivarProduto, empresa, carregando } = useApp();
   const router = useRouter();
 
   const [catFiltro, setCatFiltro] = useState("Todas");
-  const [stFiltro, setStFiltro] = useState<"todos" | StatusEstoque>("todos");
+  const [stFiltro, setStFiltro] = useState<"todos" | "arquivados" | StatusEstoque>("todos");
   const [sortCol, setSortCol] = useState<keyof Produto>("nome");
   const [sortDir, setSortDir] = useState<1 | -1>(1);
   const [pagina, setPagina] = useState(1);
@@ -40,13 +40,19 @@ export default function EstoquePage() {
   const [buscaNfe, setBuscaNfe] = useState("");
   const [variacaoAtivaId, setVariacaoAtivaId] = useState("");
   const [expandidos, setExpandidos] = useState<Set<string>>(new Set());
+  const [desarquivando, setDesarquivando] = useState("");
+  const [erroArquivo, setErroArquivo] = useState("");
 
-  const categorias = useMemo(() => ["Todas", ...new Set(produtos.map((p) => p.categoria))], [produtos]);
+  // "Arquivados" mostra só os produtos arquivados; os demais filtros mostram só os ativos.
+  const verArquivados = stFiltro === "arquivados";
+  const lista = verArquivados ? produtosArquivados : produtos;
+
+  const categorias = useMemo(() => ["Todas", ...new Set(lista.map((p) => p.categoria))], [lista]);
 
   const filtrados = useMemo(() => {
-    const r = produtos.filter((p) => {
+    const r = lista.filter((p) => {
       const catOk = catFiltro === "Todas" || p.categoria === catFiltro;
-      const stOk = stFiltro === "todos" || getStatusEstoque(p.quantidade) === stFiltro;
+      const stOk = stFiltro === "todos" || stFiltro === "arquivados" || getStatusEstoque(p.quantidade) === stFiltro;
       return catOk && stOk;
     });
     return [...r].sort((a, b) => {
@@ -54,7 +60,7 @@ export default function EstoquePage() {
       const cmp = typeof va === "number" && typeof vb === "number" ? va - vb : String(va).localeCompare(String(vb));
       return cmp * sortDir;
     });
-  }, [produtos, catFiltro, stFiltro, sortCol, sortDir]);
+  }, [lista, catFiltro, stFiltro, sortCol, sortDir]);
 
   if (carregando) return <PageLoading titulo="Visualização do Estoque" />;
 
@@ -73,6 +79,19 @@ export default function EstoquePage() {
     exibidos.forEach((p) => (todosVisiveisSelecionados ? n.delete(p.id) : n.add(p.id)));
     return n;
   });
+
+  const desarquivar = async (p: Produto) => {
+    setErroArquivo("");
+    setDesarquivando(p.id);
+    try {
+      await desarquivarProduto(p.id);
+      setPagina(1);
+    } catch (e) {
+      setErroArquivo(e instanceof Error ? e.message : "Não foi possível desarquivar o produto.");
+    } finally {
+      setDesarquivando("");
+    }
+  };
 
   const toggleExpandir = (id: string) => setExpandidos((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
@@ -145,10 +164,11 @@ export default function EstoquePage() {
                 <option value="alerta">Alerta</option>
                 <option value="critico">Crítico</option>
                 <option value="esgotado">Esgotado</option>
+                <option value="arquivados">Arquivados ({produtosArquivados.length})</option>
               </Select>
             </div>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              {selecionados.size > 0 && <Badge tone="purple">{selecionados.size} selecionado{selecionados.size > 1 ? "s" : ""}</Badge>}
+              {!verArquivados && selecionados.size > 0 && <Badge tone="purple">{selecionados.size} selecionado{selecionados.size > 1 ? "s" : ""}</Badge>}
               <BtnGhost icon={<ArrowUpDown size={14} />} onClick={() => { setProdutoAtivo(null); setVariacaoAtivaId(""); setModal("mov"); }}>Movimentar Estoque</BtnGhost>
               <BtnPrimary icon={<FileText size={15} />} onClick={abrirNfeSelecionados}>
                 {selecionados.size > 0 ? `Emitir NF-e (${selecionados.size} itens)` : "Emitir Nota Fiscal"}
@@ -167,6 +187,12 @@ export default function EstoquePage() {
               );
             })}
           </div>
+          {verArquivados && (
+            <div style={{ borderRadius: 12, border: "1px solid rgba(245,124,0,0.25)", background: "rgba(245,124,0,0.07)", padding: "10px 14px", color: C.amber, fontSize: 14.5, display: "flex", alignItems: "center", gap: 8 }}>
+              <Archive size={15} /> Você está vendo os produtos arquivados. Eles não aparecem no estoque, nas baixas nem nas novas notas. Clique em Desarquivar para devolver um produto ao estoque.
+            </div>
+          )}
+          {erroArquivo && <p style={{ color: C.red, fontSize: 14.5, margin: 0 }}>{erroArquivo}</p>}
           <p style={{ color: C.textMuted, fontSize: 14.5, margin: 0, display: "flex", alignItems: "center", gap: 5 }}>
             <Info size={15} /> Marque várias peças e clique em &quot;Emitir NF-e&quot; para gerar uma única nota — produtos com várias variações entram com todas elas (remova as que não for vender). Clique na seta de uma linha para ver o estoque de cada tamanho/cor.
           </p>
@@ -178,7 +204,7 @@ export default function EstoquePage() {
             <thead>
               <tr style={{ background: C.cardInner }}>
                 <th style={{ padding: "12px 10px 12px 16px", width: 18 }}>
-                  <input type="checkbox" checked={todosVisiveisSelecionados} onChange={toggleSelAll} style={{ accentColor: C.purple1 }} />
+                  {!verArquivados && <input type="checkbox" checked={todosVisiveisSelecionados} onChange={toggleSelAll} style={{ accentColor: C.purple1 }} />}
                 </th>
                 {([["nome", "Produto"], ["categoria", "Categoria"], ["quantidade", "Qtd. Estoque"], ["precoVenda", "Preço Venda"]] as const).map(([col, label]) => (
                   <th key={col} style={{ textAlign: "left", padding: "12px 10px" }}>
@@ -194,7 +220,7 @@ export default function EstoquePage() {
             </thead>
             <tbody>
               {exibidos.length === 0 ? (
-                <tr><td colSpan={8} style={{ padding: 40, textAlign: "center", color: C.textMuted }}>Nenhum produto encontrado com esses filtros.</td></tr>
+                <tr><td colSpan={8} style={{ padding: 40, textAlign: "center", color: C.textMuted }}>{verArquivados ? "Nenhum produto arquivado." : "Nenhum produto encontrado com esses filtros."}</td></tr>
               ) : exibidos.map((p) => {
                 const status = getStatusEstoque(p.quantidade);
                 const isChecked = selecionados.has(p.id);
@@ -208,7 +234,7 @@ export default function EstoquePage() {
                   <Fragment key={p.id}>
                   <tr style={{ borderTop: `1px solid ${C.border}`, background: isChecked ? "rgba(72,55,232,0.08)" : "transparent" }}>
                     <td style={{ padding: "11px 10px 11px 16px" }}>
-                      <input type="checkbox" checked={isChecked} onChange={() => toggleSel(p.id)} style={{ accentColor: C.purple1 }} />
+                      {!verArquivados && <input type="checkbox" checked={isChecked} onChange={() => toggleSel(p.id)} style={{ accentColor: C.purple1 }} />}
                     </td>
                     <td style={{ padding: "11px 10px" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -240,13 +266,21 @@ export default function EstoquePage() {
                         <ArrowUp size={16} />{margem}%
                       </span>
                     </td>
-                    <td style={{ padding: "11px 10px" }}><Badge tone={TONE_STATUS[status]}>{LABEL_STATUS[status]}</Badge></td>
+                    <td style={{ padding: "11px 10px" }}>{verArquivados ? <Badge tone="muted">Arquivado</Badge> : <Badge tone={TONE_STATUS[status]}>{LABEL_STATUS[status]}</Badge>}</td>
                     <td style={{ padding: "11px 16px 11px 10px" }}>
                       <div style={{ display: "flex", justifyContent: "flex-end", gap: 2 }}>
-                        <BtnIcon tone="cyan" onClick={() => { setProdutoAtivo(p); setVariacaoAtivaId(""); setModal("mov"); }}><ArrowUpDown size={16} /></BtnIcon>
-                        <BtnIcon tone="cyan" onClick={() => abrirNfeDoProduto(p)}><FileText size={16} /></BtnIcon>
-                        <BtnIcon onClick={() => { setProdutoAtivo(p); setModal("edit"); }}><Pencil size={16} /></BtnIcon>
-                        <BtnIcon tone="danger" onClick={() => { setProdutoAtivo(p); setModal("del"); }}><Trash2 size={16} /></BtnIcon>
+                        {verArquivados ? (
+                          <BtnGhost icon={<ArchiveRestore size={15} />} onClick={() => desarquivar(p)} disabled={desarquivando === p.id}>
+                            {desarquivando === p.id ? "Desarquivando..." : "Desarquivar"}
+                          </BtnGhost>
+                        ) : (
+                          <>
+                            <BtnIcon tone="cyan" onClick={() => { setProdutoAtivo(p); setVariacaoAtivaId(""); setModal("mov"); }}><ArrowUpDown size={16} /></BtnIcon>
+                            <BtnIcon tone="cyan" onClick={() => abrirNfeDoProduto(p)}><FileText size={16} /></BtnIcon>
+                            <BtnIcon onClick={() => { setProdutoAtivo(p); setModal("edit"); }}><Pencil size={16} /></BtnIcon>
+                            <BtnIcon tone="danger" onClick={() => { setProdutoAtivo(p); setModal("del"); }}><Trash2 size={16} /></BtnIcon>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -264,8 +298,12 @@ export default function EstoquePage() {
                                 <span style={{ color: v.quantidade <= 3 ? C.red : v.quantidade <= 8 ? C.amber : "#E2E8F5", fontWeight: 500 }}>{v.quantidade} un.</span>
                                 <Badge tone={TONE_STATUS[st]}>{LABEL_STATUS[st]}</Badge>
                                 <div style={{ display: "flex", gap: 2 }}>
-                                  <BtnIcon tone="cyan" onClick={() => { setProdutoAtivo(p); setVariacaoAtivaId(v.id); setModal("mov"); }}><ArrowUpDown size={15} /></BtnIcon>
-                                  <BtnIcon tone="cyan" onClick={() => { if (v.quantidade > 0) abrirNfe([{ produto: p, variacao: v }]); }}><FileText size={15} /></BtnIcon>
+                                  {!verArquivados && (
+                                    <>
+                                      <BtnIcon tone="cyan" onClick={() => { setProdutoAtivo(p); setVariacaoAtivaId(v.id); setModal("mov"); }}><ArrowUpDown size={15} /></BtnIcon>
+                                      <BtnIcon tone="cyan" onClick={() => { if (v.quantidade > 0) abrirNfe([{ produto: p, variacao: v }]); }}><FileText size={15} /></BtnIcon>
+                                    </>
+                                  )}
                                 </div>
                               </div>
                             );

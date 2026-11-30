@@ -90,9 +90,39 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
   if (!usuarioId) return NextResponse.json({ erro: "Não autenticado." }, { status: 401 });
 
   const { id } = await params;
-  const resultado = await prisma.produto.deleteMany({ where: { id, usuarioId } });
+  // Produto que já foi usado em NF-e não pode ser excluído (só arquivado): a nota fiscal
+  // precisa continuar ligada ao produto e o histórico não pode ficar sem custo/dados.
+  const emNotas = await prisma.itemNotaFiscal.count({ where: { produtoId: id, nota: { usuarioId } } });
+  if (emNotas > 0) {
+    return NextResponse.json({ erro: "Este produto já foi usado em uma NF-e e não pode ser excluído. Arquive-o para tirá-lo do estoque.", codigo: "PRODUTO_COM_NOTA" }, { status: 409 });
+  }
+
+  try {
+    const resultado = await prisma.produto.deleteMany({ where: { id, usuarioId } });
+    if (resultado.count === 0) {
+      return NextResponse.json({ erro: "Produto não encontrado." }, { status: 404 });
+    }
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json({ erro: "Não foi possível excluir o produto." }, { status: 500 });
+  }
+}
+
+// Arquivar / desarquivar: body { arquivado: true | false }
+export async function PATCH(req: NextRequest, { params }: Params) {
+  const usuarioId = await obterUsuarioIdDaSessao();
+  if (!usuarioId) return NextResponse.json({ erro: "Não autenticado." }, { status: 401 });
+
+  const { id } = await params;
+  const { arquivado } = await req.json();
+  if (typeof arquivado !== "boolean") {
+    return NextResponse.json({ erro: "Informe se o produto deve ser arquivado." }, { status: 400 });
+  }
+
+  const resultado = await prisma.produto.updateMany({ where: { id, usuarioId }, data: { arquivado } });
   if (resultado.count === 0) {
     return NextResponse.json({ erro: "Produto não encontrado." }, { status: 404 });
   }
-  return NextResponse.json({ ok: true });
+  const produto = await prisma.produto.findFirstOrThrow({ where: { id, usuarioId }, include: { variacoes: true } });
+  return NextResponse.json(comVariacoesOrdenadas(produto));
 }

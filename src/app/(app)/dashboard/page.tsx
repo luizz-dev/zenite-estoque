@@ -47,12 +47,15 @@ function ChartTooltipTendencia({ active, payload, label }: { active?: boolean; p
 }
 
 export default function DashboardPage() {
-  const { produtos, notas, movimentacoes, contasFixas, naoLidas, carregando } = useApp();
+  const { produtos, produtosArquivados, notas, movimentacoes, contasFixas, naoLidas, carregando } = useApp();
   const [considerarContas, setConsiderarContas] = useState(true);
 
+  // O custo de cada venda vem do cadastro do produto — inclusive dos ARQUIVADOS,
+  // senão as vendas deles entrariam no lucro com custo zero.
+  const produtosComCusto = useMemo(() => [...produtos, ...produtosArquivados], [produtos, produtosArquivados]);
   const { lucroBruto, totalContas, lucroLiquido } = useMemo(
-    () => calcularLucroMes(notas, produtos, contasFixas, considerarContas, movimentacoes),
-    [notas, produtos, contasFixas, considerarContas, movimentacoes]
+    () => calcularLucroMes(notas, produtosComCusto, contasFixas, considerarContas, movimentacoes),
+    [notas, produtosComCusto, contasFixas, considerarContas, movimentacoes]
   );
   const lucroExibido = considerarContas ? lucroLiquido : lucroBruto;
 
@@ -131,8 +134,8 @@ export default function DashboardPage() {
             <p style={{ color: C.white, fontSize: 26, fontWeight: 700, margin: "10px 0 0" }}>{m.val}</p>
             {m.extra !== undefined && (
               <p
-              title="Faturamento somente das vendas registradas na baixa de estoque que ainda não tiveram NF-e emitida. Já está incluído no valor acima; quando a nota for emitida, esse valor passa a vir da nota."
-              style={{ color: C.textMuted, fontSize: 12.5, margin: "4px 0 0", display: "flex", alignItems: "center", gap: 4, cursor: "help", width: "fit-content" }}
+                title="Faturamento somente das vendas registradas na baixa de estoque que ainda não tiveram NF-e emitida. Já está incluído no valor acima; quando a nota for emitida, esse valor passa a vir da nota."
+                style={{ color: C.textMuted, fontSize: 12.5, margin: "4px 0 0", display: "flex", alignItems: "center", gap: 4, cursor: "help", width: "fit-content" }}
               >
                 <Info size={12} /> {brl(m.extra)} em vendas sem nota
               </p>
@@ -172,7 +175,7 @@ export default function DashboardPage() {
         <Card>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
             <div>
-              <p style={{ color: C.textSec, fontSize: 14, fontWeight: 500, margin: 0 }}>Este mês</p>
+              <p style={{ color: C.textSec, fontSize: 14, fontWeight: 500, margin: 0 }}>Este mês · {considerarContas ? "Lucro líquido estimado" : "Lucro bruto"}</p>
               <h3 style={{ color: C.white, fontSize: 18, fontWeight: 700, margin: "2px 0 0" }}>Lucro do Mês</h3>
             </div>
             <div style={{ width: 30, height: 30, borderRadius: 8, background: "rgba(255,255,255,0.04)", display: "flex", alignItems: "center", justifyContent: "center", color: C.cyanText, flexShrink: 0 }}>
@@ -181,7 +184,7 @@ export default function DashboardPage() {
           </div>
           <p style={{ color: lucroExibido >= 0 ? C.white : C.red, fontSize: 26, fontWeight: 700, margin: "16px 0 0" }}>{brl(lucroExibido)}</p>
           <p style={{ color: C.textMuted, fontSize: 14, fontWeight: 500, margin: "7px 0 16px" }}>
-            (Preço de venda − preço de custo) dos itens vendidos{considerarContas ? " − contas fixas do mês" : ""}
+            Estimativa: (preço de venda − preço de custo) dos itens vendidos{considerarContas ? " − contas fixas do mês" : ""}. Não inclui impostos, a menos que estejam nas contas fixas.
           </p>
 
           <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", marginBottom: 12 }}>
