@@ -11,10 +11,11 @@ export default function ImprimirNotaPage() {
   const { notas, empresa, carregando } = useApp();
   const nota = notas.find((n) => n.id === id);
 
+  // abre a janela de impressão sozinha quando a nota carrega
   useEffect(() => {
     if (!nota) return;
-    const timer = setTimeout(() => window.print(), 400);
-    return () => clearTimeout(timer);
+    const t = setTimeout(() => window.print(), 400);
+    return () => clearTimeout(t);
   }, [nota]);
 
   if (carregando) return <p style={{ padding: 32 }}>Carregando...</p>;
@@ -54,7 +55,10 @@ export default function ImprimirNotaPage() {
         <section style={{ border: "1px solid #000", padding: 12, marginBottom: 12 }}>
           <strong>Destinatário</strong>
           <div>{nota.destinatarioNome}</div>
-          <div>{nota.destinatarioTipo === "PJ" ? "CNPJ" : "CPF"}: {nota.destinatarioDoc}{nota.destinatarioIe ? ` · IE: ${nota.destinatarioIe}` : ""}</div>
+          <div>
+            {nota.destinatarioTipo === "PJ" ? "CNPJ" : "CPF"}: {nota.destinatarioDoc}
+            {nota.destinatarioIe ? ` · IE: ${nota.destinatarioIe}` : ""}
+          </div>
           <div>UF: {nota.destinatarioUf} · Pagamento: {pagamento}</div>
         </section>
 
@@ -84,6 +88,7 @@ export default function ImprimirNotaPage() {
         <p style={{ textAlign: "right", fontSize: 16 }}>
           <strong>Valor total: {brl(nota.valorTotal)}</strong>
         </p>
+
         <p style={{ marginTop: 24, fontSize: 11, color: "#555" }}>
           Documento auxiliar para conferência, sem valor fiscal.
         </p>
