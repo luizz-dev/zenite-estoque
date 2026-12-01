@@ -39,7 +39,6 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": `inline; filename="danfe-${nota.numero}.pdf"`,
-      "Cache-Control": "no-store",
     },
   });
 }
