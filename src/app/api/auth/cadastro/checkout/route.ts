@@ -6,7 +6,7 @@ import { PLANOS_ASSINATURA } from "@/lib/constants";
 
 function calcularProximaCobranca(plano: string): Date {
   const d = new Date();
-  if (plano === "anual") d.setFullYear(d.getFullYear() + 1);
+  if (plano.endsWith("anual")) d.setFullYear(d.getFullYear() + 1);
   else d.setMonth(d.getMonth() + 1);
   return d;
 }

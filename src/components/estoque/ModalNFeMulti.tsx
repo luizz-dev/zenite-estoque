@@ -9,6 +9,8 @@ import { Input, Select, FieldLabel } from "@/components/ui/Input";
 import { BtnPrimary, BtnGhost, BtnIcon } from "@/components/ui/Button";
 import { useApp } from "@/context/AppContext";
 import { nomeComVariacao, rotuloVariacao } from "@/lib/variacoes";
+import { mascararDoc, somenteDigitos } from "@/lib/documento";
+import { ContadorDigitos } from "@/components/ui/ContadorDigitos";
 import type { Produto, VariacaoProduto, Destinatario, EnderecoEntrega, Movimentacao } from "@/lib/types";
 
 // Cada linha da nota é uma VARIAÇÃO (tamanho/cor) de um produto.
@@ -16,6 +18,9 @@ interface ItemCarrinho {
   produtoId: string; variacaoId: string; nome: string; sku: string; ncm: string; estoqueMax: number;
   qtd: number; valorUnit: number; cfop: string | null;
 }
+
+// CPF = 11 dígitos, CNPJ = 14. O campo aceita só números e aplica a máscara enquanto digita.
+const DOC_TAMANHO = { PF: 11, PJ: 14 } as const;
 
 export interface ItemInicialNfe { produto: Produto; variacao: VariacaoProduto }
 
@@ -49,6 +54,10 @@ export function ModalNFeMulti({ itensIniciais, vendaOrigem, buscaInicial, onClos
 
   const cfopAuto = getCfop(destinatario.uf, ufEmpresa);
 
+  const docTamanho = DOC_TAMANHO[destinatario.tipo];
+  const docDigitos = somenteDigitos(destinatario.doc).length;
+  const docRotulo = destinatario.tipo === "PF" ? "CPF" : "CNPJ";
+
   // Sugestões = variações com estoque (um produto aparece uma vez por tamanho/cor).
   const sugestoes = useMemo(() => {
     if (!busca.trim()) return [];
@@ -75,13 +84,14 @@ export function ModalNFeMulti({ itensIniciais, vendaOrigem, buscaInicial, onClos
   const confirmar = async () => {
     if (itens.length === 0) return setErro("Adicione ao menos um produto à nota.");
     if (!destinatario.doc.trim()) return setErro("Informe o CPF/CNPJ do destinatário.");
+    if (docDigitos !== docTamanho) return setErro(`O ${docRotulo} precisa ter exatamente ${docTamanho} dígitos (você digitou ${docDigitos}).`);
     if (!destinatario.nome.trim()) return setErro("Informe o nome ou razão social do destinatário.");
     if (destinatario.tipo === "PJ" && !destinatario.ie?.trim()) return setErro("Informe a Inscrição Estadual do destinatário (PJ).");
     if (!formaPagamento) return setErro("Selecione a forma de pagamento.");
     setErro("");
     setEnviando(true);
     const resultado = await emitirNota({
-      destinatario, endereco: entregaDiferente ? endereco : null, csosn, formaPagamento,
+      destinatario: { ...destinatario, doc: somenteDigitos(destinatario.doc) }, endereco: entregaDiferente ? endereco : null, csosn, formaPagamento,
       itens: itens.map((i) => ({ produtoId: i.produtoId, variacaoId: i.variacaoId, nome: i.nome, sku: i.sku, ncm: i.ncm, cfop: i.cfop || cfopAuto, quantidade: i.qtd, valorUnitario: i.valorUnit })),
       ...(vendaOrigem ? { movimentacaoId: vendaOrigem.id } : {}),
     });
@@ -158,14 +168,22 @@ export function ModalNFeMulti({ itensIniciais, vendaOrigem, buscaInicial, onClos
             <FieldLabel>Destinatário <span style={{ color: C.red }}>*</span></FieldLabel>
             <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
               {(["PF", "PJ"] as const).map((t) => (
-                <button key={t} onClick={() => setDestinatario((d) => ({ ...d, tipo: t }))}
+                <button key={t} onClick={() => setDestinatario((d) => ({ ...d, tipo: t, doc: mascararDoc(d.doc, t) }))}
                   style={{ padding: "6px 14px", borderRadius: 8, border: `1px solid ${destinatario.tipo === t ? C.purple1 : C.border}`, cursor: "pointer", fontSize: 13, fontWeight: 600, background: destinatario.tipo === t ? "rgba(72,55,232,0.2)" : "rgba(255,255,255,0.02)", color: destinatario.tipo === t ? C.purpleText : C.textSec }}>
                   {t === "PF" ? "Pessoa Física" : "Pessoa Jurídica"}
                 </button>
               ))}
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 10, marginBottom: 10 }}>
-              <Input value={destinatario.doc} onChange={(e) => setDestinatario((d) => ({ ...d, doc: e.target.value }))} placeholder={destinatario.tipo === "PF" ? "CPF" : "CNPJ"} />
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 10, marginBottom: 10, alignItems: "start" }}>
+              <div>
+                <Input
+                  value={destinatario.doc}
+                  inputMode="numeric"
+                  onChange={(e) => setDestinatario((d) => ({ ...d, doc: mascararDoc(e.target.value, d.tipo) }))}
+                  placeholder={destinatario.tipo === "PF" ? "000.000.000-00" : "00.000.000/0000-00"}
+                />
+                <ContadorDigitos atual={docDigitos} total={docTamanho} />
+              </div>
               <Input value={destinatario.nome} onChange={(e) => setDestinatario((d) => ({ ...d, nome: e.target.value }))} placeholder={destinatario.tipo === "PF" ? "Nome completo" : "Razão social"} />
             </div>
             <div style={{ display: "grid", gridTemplateColumns: destinatario.tipo === "PJ" ? "1fr 100px" : "100px", gap: 10 }}>

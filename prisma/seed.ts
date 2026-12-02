@@ -35,7 +35,7 @@ async function main() {
   });
 
   // Plano vindo de src/lib/constants.ts (PLANOS_ASSINATURA — "mensal")
-  const planoMensal = PLANOS_ASSINATURA.find((p) => p.v === "mensal")!;
+  const planoMensal = PLANOS_ASSINATURA.find((p) => p.v === "zenite-mensal")!;
   const proximaCobranca = new Date();
   proximaCobranca.setMonth(proximaCobranca.getMonth() + 1);
   await prisma.assinatura.create({

@@ -10,6 +10,8 @@ import { Input, Select, FieldLabel } from "@/components/ui/Input";
 import { BtnPrimary, BtnGhost } from "@/components/ui/Button";
 import { Topbar } from "@/components/layout/Topbar";
 import { useApp } from "@/context/AppContext";
+import { mascararCnpj, mascararCep, somenteDigitos } from "@/lib/documento";
+import { ContadorDigitos } from "@/components/ui/ContadorDigitos";
 
 const REGIMES_TRIBUTARIOS = ["MEI — Simples Nacional", "Simples Nacional — ME", "Lucro Presumido", "Lucro Real"];
 
@@ -21,11 +23,11 @@ function DadosFiscaisForm() {
 
   const [razaoSocial, setRazaoSocial] = useState(empresa?.razaoSocial || "");
   const [ie, setIe] = useState(empresa?.ie || "");
-  const [cnpj, setCnpj] = useState(empresa?.cnpj || "");
+  const [cnpj, setCnpj] = useState(mascararCnpj(empresa?.cnpj || ""));
   const [certificado, setCertificado] = useState<File | null>(null);
   const [senhaCert, setSenhaCert] = useState("");
   const [regime, setRegime] = useState(empresa?.regime || REGIMES_TRIBUTARIOS[0]);
-  const [cep, setCep] = useState(empresa?.cep || "");
+  const [cep, setCep] = useState(mascararCep(empresa?.cep || ""));
   const [ibge, setIbge] = useState<{ codigo: string; municipio: string; uf: string } | null>(null);
   const [rua, setRua] = useState(empresa?.rua || "");
   const [numero, setNumero] = useState(empresa?.numero || "");
@@ -61,14 +63,16 @@ function DadosFiscaisForm() {
 
   const salvar = async () => {
     if (!razaoSocial.trim() || !cnpj.replace(/\D/g, "") || !ie.trim()) return setErro("Preencha Razão Social, CNPJ e Inscrição Estadual.");
+    if (somenteDigitos(cnpj).length !== 14) return setErro("O CNPJ precisa ter exatamente 14 dígitos.");
     // A exigência do certificado A1 (.pfx) fica comentada abaixo para
     // facilitar testes — reative removendo o comentário em produção.
     // if (!certificado) return setErro("Envie o Certificado Digital A1 (.pfx).");
     if (!cep.trim() || !rua.trim() || !cidade.trim()) return setErro("Preencha o endereço fiscal completo.");
+    if (somenteDigitos(cep).length !== 8) return setErro("O CEP precisa ter exatamente 8 dígitos.");
     setErro("");
     setSalvando(true);
     const resultado = await salvarDadosFiscais({
-      razaoSocial, cnpj, ie, regime, uf, cep, rua, numero, bairro, cidade, cMunicipio,
+      razaoSocial, cnpj, ie, regime, uf, cep: somenteDigitos(cep), rua, numero, bairro, cidade, cMunicipio,
       certificadoNome: certificado?.name || "",
     });
     setSalvando(false);
@@ -88,9 +92,13 @@ function DadosFiscaisForm() {
         )}
 
         <Card>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 14 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 14, alignItems: "start" }}>
             <div><FieldLabel>Razão Social</FieldLabel><Input value={razaoSocial} onChange={(e) => setRazaoSocial(e.target.value)} placeholder="Ex: Minha Empresa LTDA" /></div>
-            <div><FieldLabel>CNPJ</FieldLabel><Input value={cnpj} onChange={(e) => setCnpj(e.target.value)} placeholder="00.000.000/0001-00" /></div>
+            <div>
+              <FieldLabel>CNPJ</FieldLabel>
+              <Input value={cnpj} inputMode="numeric" onChange={(e) => setCnpj(mascararCnpj(e.target.value))} placeholder="00.000.000/0001-00" />
+              <ContadorDigitos atual={somenteDigitos(cnpj).length} total={14} />
+            </div>
             <div><FieldLabel>Inscrição Estadual</FieldLabel><Input value={ie} onChange={(e) => setIe(e.target.value)} placeholder="000.000.000.000" /></div>
           </div>
 
@@ -114,9 +122,10 @@ function DadosFiscaisForm() {
 
           <FieldLabel>Endereço Fiscal (com consulta IBGE)</FieldLabel>
           <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, marginBottom: 12 }}>
-            <Input value={cep} onChange={(e) => setCep(e.target.value)} onBlur={buscarIbge} placeholder="CEP — Ex: 01310-100" />
+            <Input value={cep} inputMode="numeric" onChange={(e) => setCep(mascararCep(e.target.value))} onBlur={buscarIbge} placeholder="CEP — Ex: 01310-100" />
             <BtnGhost onClick={buscarIbge}>Buscar</BtnGhost>
           </div>
+          <div style={{ marginTop: -8, marginBottom: 10 }}><ContadorDigitos atual={somenteDigitos(cep).length} total={8} alinhar="left" /></div>
           {ibge && (
             <div style={{ borderRadius: 10, border: "1px solid rgba(0,180,216,0.22)", background: "rgba(0,180,216,0.06)", padding: "9px 12px", marginBottom: 12, display: "flex", alignItems: "center", gap: 8, color: C.cyanText, fontSize: 14.5 }}>
               <Check size={16} /> Código IBGE {ibge.codigo} — {ibge.municipio}/{ibge.uf}

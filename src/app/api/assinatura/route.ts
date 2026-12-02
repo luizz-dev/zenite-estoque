@@ -1,19 +1,13 @@
 // Destino: src/app/api/assinatura/route.ts
-//
-// OBS: a tabela Assinatura ainda não tem a coluna usuarioId no seu banco
-// atual, então por enquanto esta rota volta a funcionar com uma única
-// linha "global" (igual era antes). Deixei pronta e comentada a versão
-// com usuarioId — quando você rodar a migration que adiciona essa coluna
-// (schema remodelado que te passei), é só descomentar as linhas marcadas
-// com "usuarioId" e apagar a linha equivalente sem ela.
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { obterUsuarioIdDaSessao } from "@/lib/auth";
-import { PLANOS_ASSINATURA } from "@/lib/constants";
+import { PLANOS_ASSINATURA, PLANO_PADRAO, infoPlano } from "@/lib/constants";
 
 function calcularProximaCobranca(plano: string): Date {
   const d = new Date();
-  if (plano === "anual") d.setFullYear(d.getFullYear() + 1);
+  // Aceita "lite-anual", "zenite-anual" e o código antigo "anual".
+  if (plano.endsWith("anual")) d.setFullYear(d.getFullYear() + 1);
   else d.setMonth(d.getMonth() + 1);
   return d;
 }
@@ -25,8 +19,19 @@ async function obterOuCriarAssinatura(usuarioId: string) {
     assinatura = await prisma.assinatura.create({
       data: {
         usuarioId,
-        proximaCobranca: calcularProximaCobranca("mensal"),
+        plano: PLANO_PADRAO,
+        valor: infoPlano(PLANO_PADRAO).valor,
+        proximaCobranca: calcularProximaCobranca(PLANO_PADRAO),
       },
+    });
+  }
+
+  // Assinatura criada antes dos planos novos ("mensal"/"anual"): migra para o Zênite.
+  if (assinatura.plano === "mensal" || assinatura.plano === "anual") {
+    const novo = infoPlano(assinatura.plano);
+    assinatura = await prisma.assinatura.update({
+      where: { id: assinatura.id },
+      data: { plano: novo.v, valor: novo.valor },
     });
   }
   return assinatura;
@@ -42,7 +47,8 @@ export async function GET() {
 }
 
 // PATCH /api/assinatura
-// Body: { acao: "trocar-plano", plano: "mensal" | "anual" } ou { acao: "cancelar" } ou { acao: "reativar" }
+// Body: { acao: "trocar-plano", plano: "lite-mensal" | "lite-anual" | "zenite-mensal" | "zenite-anual" }
+//    ou { acao: "cancelar" } ou { acao: "reativar" }
 export async function PATCH(req: NextRequest) {
   const usuarioId = await obterUsuarioIdDaSessao();
   if (!usuarioId) return NextResponse.json({ erro: "Não autenticado." }, { status: 401 });
@@ -64,23 +70,16 @@ export async function PATCH(req: NextRequest) {
   }
 
   if (acao === "trocar-plano") {
-    const infoPlano = PLANOS_ASSINATURA.find((p) => p.v === plano);
-    if (!infoPlano) return NextResponse.json({ erro: "Plano inválido." }, { status: 400 });
+    const infoDoPlano = PLANOS_ASSINATURA.find((p) => p.v === plano);
+    if (!infoDoPlano) return NextResponse.json({ erro: "Plano inválido." }, { status: 400 });
 
     // PRÓXIMOS PASSOS — integração com gateway de pagamento (ex: Asaas):
     // antes de confirmar a troca abaixo, criar/atualizar a cobrança
     // recorrente no gateway e só seguir se ele aprovar.
-    //
-    // const cobranca = await fetch("https://api.asaas.com/v3/subscriptions", {
-    //   method: "POST",
-    //   headers: { "Content-Type": "application/json", access_token: process.env.ASAAS_API_KEY! },
-    //   body: JSON.stringify({ plano, valor: infoPlano.valor /*, usuarioId */ }),
-    // });
-    // if (!cobranca.ok) return NextResponse.json({ erro: "Falha ao processar pagamento." }, { status: 402 });
 
     const atualizada = await prisma.assinatura.update({
       where: { id: assinatura.id },
-      data: { plano, valor: infoPlano.valor, status: "ativa", proximaCobranca: calcularProximaCobranca(plano) },
+      data: { plano: infoDoPlano.v, valor: infoDoPlano.valor, status: "ativa", proximaCobranca: calcularProximaCobranca(infoDoPlano.v) },
     });
     return NextResponse.json(atualizada);
   }
