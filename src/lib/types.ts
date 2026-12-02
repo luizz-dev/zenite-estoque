@@ -176,7 +176,7 @@ export interface ContaFixa {
   criadoEm: string;
 }
 
-export type PlanoAssinatura = "mensal" | "anual";
+export type PlanoAssinatura = "lite-mensal" | "lite-anual" | "zenite-mensal" | "zenite-anual";
 export type StatusAssinatura = "ativa" | "cancelada";
 
 export interface Assinatura {

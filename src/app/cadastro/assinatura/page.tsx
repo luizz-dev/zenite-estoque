@@ -43,7 +43,7 @@ export default function AssinaturaEtapa2Page() {
   const [complemento, setComplemento] = useState("");
   const [buscandoCep, setBuscandoCep] = useState(false);
   const [formaPagamento, setFormaPagamento] = useState<FormaPagamento | null>(null);
-  const [plano, setPlano] = useState<PlanoValor>("mensal");
+  const [plano, setPlano] = useState<PlanoValor>("zenite-mensal");
   const [planoRecolhido, setPlanoRecolhido] = useState(true);
   const [erro, setErro] = useState("");
 
@@ -53,7 +53,7 @@ export default function AssinaturaEtapa2Page() {
   const [pixConfirmado, setPixConfirmado] = useState(false);
 
   const planoAtual = PLANOS_ASSINATURA.find((p) => p.v === plano)!;
-  const maxParcelas = plano === "anual" ? 12 : 1;
+  const maxParcelas = planoAtual.periodo === "anual" ? 12 : 1;
 
   // Sem os dados da Etapa 1, não tem como finalizar — volta pro começo.
   useEffect(() => {

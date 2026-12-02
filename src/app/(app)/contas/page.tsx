@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Plus, Wallet, Pencil, Trash2, Calendar, X, Check, AlertTriangle } from "lucide-react";
 import { C, CATEGORIAS_CONTA } from "@/lib/constants";
 import { brl, somaContasFixas } from "@/lib/utils";
@@ -13,6 +14,21 @@ import { Topbar } from "@/components/layout/Topbar";
 import { useApp } from "@/context/AppContext";
 import { PageLoading } from "@/components/ui/Loading";
 import type { ContaFixa, TipoConta } from "@/lib/types";
+
+const LARGURA_SIDEBAR = 280;
+
+// Modal renderizado direto no <body>: centraliza no meio da tela (vertical e horizontal)
+// e cobre a página inteira, exceto a barra lateral esquerda.
+function ModalCentralizado({ onClose, maxWidth, children }: { onClose: () => void; maxWidth: number; children: ReactNode }) {
+  return createPortal(
+    <div className="zn-modal-backdrop" style={{ position: "fixed", top: 0, right: 0, bottom: 0, left: LARGURA_SIDEBAR, background: "rgba(5,10,20,0.65)", backdropFilter: "blur(3px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 60, padding: 16 }} onClick={onClose}>
+      <div className="zn-modal-enter" style={{ width: "100%", maxWidth, maxHeight: "calc(100vh - 32px)", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
+        {children}
+      </div>
+    </div>,
+    document.body
+  );
+}
 
 const FORM_VAZIO = { nome: "", valor: "", categoria: CATEGORIAS_CONTA[0], diaVencimento: "10", tipo: "fixa" as TipoConta, avisoAntecedenciaDias: "7" };
 
@@ -43,8 +59,7 @@ function ModalConta({ contaEditando, onClose }: { contaEditando: ContaFixa | nul
   };
 
   return (
-    <div className="zn-modal-backdrop" style={{ position: "fixed", inset: 0, background: "rgba(5,10,20,0.65)", backdropFilter: "blur(3px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 60, padding: 16 }} onClick={onClose}>
-      <div className="zn-modal-enter" style={{ width: "100%", maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
+    <ModalCentralizado onClose={onClose} maxWidth={460}>
         <Card>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
             <h3 style={{ color: C.white, fontSize: 16, fontWeight: 700, margin: 0 }}>{contaEditando ? "Editar Conta" : "Nova Conta / Despesa"}</h3>
@@ -107,8 +122,7 @@ function ModalConta({ contaEditando, onClose }: { contaEditando: ContaFixa | nul
             </div>
           </div>
         </Card>
-      </div>
-    </div>
+    </ModalCentralizado>
   );
 }
 
@@ -117,8 +131,7 @@ function ModalExcluirConta({ conta, onClose }: { conta: ContaFixa; onClose: () =
   const [excluindo, setExcluindo] = useState(false);
   const confirmar = async () => { setExcluindo(true); await excluirConta(conta.id); onClose(); };
   return (
-    <div className="zn-modal-backdrop" style={{ position: "fixed", inset: 0, background: "rgba(5,10,20,0.65)", backdropFilter: "blur(3px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 60, padding: 16 }} onClick={onClose}>
-      <div className="zn-modal-enter" style={{ width: "100%", maxWidth: 400 }} onClick={(e) => e.stopPropagation()}>
+    <ModalCentralizado onClose={onClose} maxWidth={400}>
         <Card>
           <h3 style={{ color: C.white, fontSize: 16, fontWeight: 700, margin: "0 0 8px" }}>Excluir conta?</h3>
           <p style={{ color: C.textSec, fontSize: 14, lineHeight: 1.6, margin: "0 0 20px" }}>
@@ -129,8 +142,7 @@ function ModalExcluirConta({ conta, onClose }: { conta: ContaFixa; onClose: () =
             <BtnPrimary style={{ background: C.red }} onClick={confirmar} disabled={excluindo}>{excluindo ? "Excluindo..." : "Excluir"}</BtnPrimary>
           </div>
         </Card>
-      </div>
-    </div>
+    </ModalCentralizado>
   );
 }
 

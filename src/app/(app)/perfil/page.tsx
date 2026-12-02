@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, FileText, ShieldCheck, AlertTriangle, CreditCard, Pencil, LogOut } from "lucide-react";
-import { C } from "@/lib/constants";
+import { C, infoPlano } from "@/lib/constants";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { BtnGhost } from "@/components/ui/Button";
@@ -147,7 +147,7 @@ export default function PerfilPage() {
             </div>
 
             <div style={{ marginTop: 10 }}>
-              <LinhaAssinatura label="Plano" valor={assinatura?.plano === "anual" ? "Anual" : "Mensal"} corValor={C.orange} />
+              <LinhaAssinatura label="Plano" valor={assinatura ? infoPlano(assinatura.plano).l : "—"} corValor={C.orange} />
               <LinhaAssinatura label="Próxima Cobrança" valor={proximaCobranca} />
               <LinhaAssinatura label="Forma de pagamento" valor={assinatura?.formaPagamento || "—"} />
             </div>

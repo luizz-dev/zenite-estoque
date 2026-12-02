@@ -147,9 +147,10 @@ model ContaFixa {
 
 model Assinatura {
   id              String    @id @default(cuid())
-  plano           String    @default("mensal")
+  // "lite-mensal" | "lite-anual" | "zenite-mensal" | "zenite-anual"
+  plano           String    @default("zenite-mensal")
   status          String    @default("ativa")
-  valor           Float     @default(49.9)
+  valor           Float     @default(79.9)
   formaPagamento  String    @default("Cartão de Crédito")
   proximaCobranca DateTime?
   atualizadoEm    DateTime  @updatedAt

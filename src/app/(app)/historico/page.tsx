@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Filter, ChevronDown, ChevronLeft, ChevronRight, FileText, Printer } from "lucide-react";
+import { Filter, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, FileText, Printer } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { C, STATUS_FISCAL_INFO } from "@/lib/constants";
 import { FORMAS_PAGAMENTO } from "@/lib/constants";
@@ -17,6 +17,8 @@ import { ModalNFeMulti } from "@/components/estoque/ModalNFeMulti";
 import type { Movimentacao } from "@/lib/types";
 
 const ITENS_POR_PAGINA = 10;
+const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+type Periodo = { ano: number; mes: number }; // mes: 0 = janeiro ... 11 = dezembro
 
 type Evento =
   | { tipo: "entrada" | "saida"; id: string; item: string; qtd: number; motivo?: string | null; observacao?: string | null; data: string; valor?: number | null; notaId?: string | null; mov: Movimentacao }
@@ -29,6 +31,14 @@ export default function HistoricoPage() {
   const [filtro, setFiltro] = useState<"todos" | "entrada" | "saida" | "nfe">("todos");
   const [expandido, setExpandido] = useState<Set<string>>(new Set());
   const [pagina, setPagina] = useState(1);
+  const hoje = new Date();
+  // Abre no mês atual. null = todos os períodos.
+  const [periodo, setPeriodo] = useState<Periodo | null>({ ano: hoje.getFullYear(), mes: hoje.getMonth() });
+
+  const mudarPeriodo = (p: Periodo | null) => {
+    setPeriodo(p);
+    setPagina(1);
+  };
 
   const toggleExpandir = (id: string) => setExpandido((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
@@ -47,9 +57,29 @@ export default function HistoricoPage() {
     return [...movs, ...nfes].sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
   }, [movimentacoes, notas]);
 
+  // Anos disponíveis no seletor: do ano do evento mais antigo até o ano atual.
+  const anosDisponiveis = useMemo(() => {
+    const atual = new Date().getFullYear();
+    const menor = eventos.reduce((m, e) => Math.min(m, new Date(e.data).getFullYear()), atual);
+    return Array.from({ length: atual - menor + 1 }, (_, i) => atual - i);
+  }, [eventos]);
+
   if (carregando) return <PageLoading titulo="Histórico de Movimentações" />;
 
-  const exibidos = filtro === "todos" ? eventos : eventos.filter((e) => e.tipo === filtro);
+  const porTipo = filtro === "todos" ? eventos : eventos.filter((e) => e.tipo === filtro);
+  const exibidos = periodo
+    ? porTipo.filter((e) => { const d = new Date(e.data); return d.getFullYear() === periodo.ano && d.getMonth() === periodo.mes; })
+    : porTipo;
+
+  const mesExibido: Periodo = periodo ?? { ano: hoje.getFullYear(), mes: hoje.getMonth() };
+  const irMes = (delta: number) => {
+    const d = new Date(mesExibido.ano, mesExibido.mes + delta, 1);
+    mudarPeriodo({ ano: d.getFullYear(), mes: d.getMonth() });
+  };
+  const noMaisRecente = mesExibido.ano === hoje.getFullYear() && mesExibido.mes === hoje.getMonth();
+  const noMaisAntigo = mesExibido.ano <= anosDisponiveis[anosDisponiveis.length - 1] && mesExibido.mes === 0;
+  const estiloSeletor = { background: C.cardInner, border: `1px solid ${C.border}`, borderRadius: 9, padding: "7px 10px", fontSize: 14.5, color: C.white, cursor: "pointer", opacity: periodo ? 1 : 0.55 } as const;
+  const estiloSeta = (off: boolean) => ({ display: "flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, borderRadius: 8, border: `1px solid ${C.border}`, background: "rgba(255,255,255,0.02)", color: off ? C.textMuted : C.white, cursor: off ? "not-allowed" : "pointer", opacity: off ? 0.5 : 1 }) as const;
 
   const totalPaginas = Math.max(1, Math.ceil(exibidos.length / ITENS_POR_PAGINA));
   const paginaAtual = Math.min(pagina, totalPaginas);
@@ -80,7 +110,7 @@ export default function HistoricoPage() {
     <div>
       <Topbar titulo="Histórico de Movimentações" />
       <Card>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 22 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 14 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, color: C.textSec, fontSize: 18 }}><Filter size={18} /> Filtrar por tipo</div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {([["todos", "Todos"], ["entrada", "Entradas"], ["saida", "Saídas"], ["nfe", "Notas Fiscais"]] as const).map(([k, l]) => (
@@ -92,8 +122,32 @@ export default function HistoricoPage() {
           </div>
         </div>
 
+        {/* Filtro por mês/ano: o ano faz parte do filtro, então o mesmo mês de anos diferentes não se mistura. */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 22 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, color: C.textSec, fontSize: 18 }}><CalendarDays size={18} /> Filtrar por mês</div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+            <button type="button" onClick={() => irMes(-1)} disabled={noMaisAntigo} style={estiloSeta(noMaisAntigo)} aria-label="Mês anterior"><ChevronLeft size={16} /></button>
+            <select value={mesExibido.mes} onChange={(e) => mudarPeriodo({ ano: mesExibido.ano, mes: Number(e.target.value) })} style={estiloSeletor} aria-label="Mês">
+              {MESES.map((m, i) => <option key={m} value={i}>{m}</option>)}
+            </select>
+            <select value={mesExibido.ano} onChange={(e) => mudarPeriodo({ ano: Number(e.target.value), mes: mesExibido.mes })} style={estiloSeletor} aria-label="Ano">
+              {anosDisponiveis.map((a) => <option key={a} value={a}>{a}</option>)}
+            </select>
+            <button type="button" onClick={() => irMes(1)} disabled={noMaisRecente} style={estiloSeta(noMaisRecente)} aria-label="Próximo mês"><ChevronRight size={16} /></button>
+            <button type="button" onClick={() => mudarPeriodo(periodo ? null : { ano: hoje.getFullYear(), mes: hoje.getMonth() })} style={{
+              padding: "7px 14px", borderRadius: 9, border: `1px solid ${C.border}`, fontSize: 14.5, fontWeight: 500, cursor: "pointer",
+              background: periodo ? "rgba(255,255,255,0.02)" : C.purple1, color: periodo ? C.textSec : C.white,
+            }}>Todos os períodos</button>
+          </div>
+        </div>
+
         <div style={{ display: "flex", flexDirection: "column" }}>
-          {exibidosPagina.length === 0 && <p style={{ color: C.textMuted, fontSize: 15, textAlign: "center", padding: "30px 0" }}>Nenhuma movimentação para esse filtro.</p>}
+          {exibidosPagina.length === 0 && (
+            <p style={{ color: C.textMuted, fontSize: 15, textAlign: "center", padding: "30px 0" }}>
+              {periodo ? `Nenhuma movimentação em ${MESES[periodo.mes]} de ${periodo.ano}${filtro !== "todos" ? " para esse filtro" : ""}.` : "Nenhuma movimentação para esse filtro."}
+              {periodo && <> <button type="button" onClick={() => mudarPeriodo(null)} style={{ background: "none", border: "none", color: C.purpleText, cursor: "pointer", fontSize: 15, textDecoration: "underline" }}>Ver todos os períodos</button></>}
+            </p>
+          )}
           {exibidosPagina.map((ev, idx) => {
             const info = infoTipo[ev.tipo];
             const isNfe = ev.tipo === "nfe";

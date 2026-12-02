@@ -63,9 +63,46 @@ export const STATUS_FISCAL_INFO: Record<string, { label: string; tone: Tone }> =
 
 export const CATEGORIAS_CONTA = ["Estrutura", "Serviços", "Materiais", "Impostos", "Marketing", "Outros"];
 
-export const PLANOS_ASSINATURA = [
-  { v: "mensal", l: "Mensal", valor: 49.9, sub: "Cobrado todo mês" },
-  { v: "anual", l: "Anual", valor: 479.0, sub: "Equivale a R$ 39,92/mês — 2 meses grátis" },
+// ----------------------------------------------------------------------------
+// PLANOS DE ASSINATURA
+// Dois planos (Zênite Lite e Zênite), cada um mensal ou anual. O anual é 12
+// meses com 10% de desconto. O código do plano (v) é "<plano>-<periodo>" e é o
+// que fica salvo em Assinatura.plano no banco.
+//   Lite:   mensal 29,90 | anual 29,90 × 12 − 10% = 322,92 (26,91/mês)
+//   Zênite: mensal 79,90 | anual 79,90 × 12 − 10% = 862,92 (71,91/mês)
+// ----------------------------------------------------------------------------
+export const DESCONTO_ANUAL_PCT = 10;
+
+export const PLANO_TIERS = [
+  { id: "lite", nome: "Zênite Lite" },
+  { id: "zenite", nome: "Zênite" },
 ] as const;
+
+export const PLANOS_ASSINATURA = [
+  { v: "lite-mensal",   tier: "lite",   periodo: "mensal", nome: "Zênite Lite", l: "Zênite Lite · Mensal", valor: 29.9,   sub: "Cobrado todo mês" },
+  { v: "lite-anual",    tier: "lite",   periodo: "anual",  nome: "Zênite Lite", l: "Zênite Lite · Anual",  valor: 322.92, sub: "Equivale a R$ 26,91/mês — 10% de desconto" },
+  { v: "zenite-mensal", tier: "zenite", periodo: "mensal", nome: "Zênite",      l: "Zênite · Mensal",      valor: 79.9,   sub: "Cobrado todo mês" },
+  { v: "zenite-anual",  tier: "zenite", periodo: "anual",  nome: "Zênite",      l: "Zênite · Anual",       valor: 862.92, sub: "Equivale a R$ 71,91/mês — 10% de desconto" },
+] as const;
+
+export type PlanoCodigo = (typeof PLANOS_ASSINATURA)[number]["v"];
+export type PeriodoPlano = (typeof PLANOS_ASSINATURA)[number]["periodo"];
+
+export const PLANO_PADRAO: PlanoCodigo = "zenite-mensal";
+
+// Assinaturas criadas antes dos planos novos guardavam só "mensal" ou "anual".
+// Todas foram migradas para o plano Zênite (completo).
+const PLANO_LEGADO: Record<string, PlanoCodigo> = { mensal: "zenite-mensal", anual: "zenite-anual" };
+
+export function normalizarPlano(v?: string | null): PlanoCodigo {
+  const codigo = v ? (PLANO_LEGADO[v] ?? v) : PLANO_PADRAO;
+  return (PLANOS_ASSINATURA.some((p) => p.v === codigo) ? codigo : PLANO_PADRAO) as PlanoCodigo;
+}
+
+// Dados do plano a partir do código salvo (aceita os códigos antigos).
+export function infoPlano(v?: string | null) {
+  const codigo = normalizarPlano(v);
+  return PLANOS_ASSINATURA.find((p) => p.v === codigo)!;
+}
 
 export const LIMITE_ANUAL_MEI = 81000;
