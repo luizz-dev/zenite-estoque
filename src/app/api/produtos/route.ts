@@ -5,6 +5,7 @@ import { obterUsuarioIdDaSessao } from "@/lib/auth";
 import { gerarSkuVariacao, validarVariacoes } from "@/lib/variacoes";
 import { normalizarNcm, ncmValido, MSG_NCM_INVALIDO } from "@/lib/ncm";
 import { comVariacoesOrdenadas, garantirVariacoes } from "@/lib/estoque-server";
+import { garantirAvisoDadosFiscais } from "@/lib/avisos";
 
 export async function GET() {
   const usuarioId = await obterUsuarioIdDaSessao();
@@ -71,6 +72,9 @@ export async function POST(req: NextRequest) {
       },
       include: { variacoes: true },
     });
+
+    await garantirAvisoDadosFiscais(usuarioId).catch(() => {});
+
     return NextResponse.json(comVariacoesOrdenadas(produto), { status: 201 });
   } catch {
     return NextResponse.json({ erro: "Não foi possível cadastrar: já existe um produto ou variação com esse SKU." }, { status: 409 });

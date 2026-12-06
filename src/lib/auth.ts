@@ -12,6 +12,7 @@
 // ============================================================================
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
+import { prisma } from "@/lib/db";
 
 const COOKIE_NAME = "zenite_session";
 
@@ -34,9 +35,18 @@ export async function criarSessao(usuarioId: string) {
   });
 }
 
-export async function obterUsuarioIdDaSessao(): Promise<string | null> {
+// Devolve o id do usuário logado — ou null se não há sessão OU se a assinatura não
+// está ativa (cancelada). Assim TODA rota da API que usa esta função já recusa quem
+// cancelou, sem precisar repetir a checagem em cada uma.
+// Só passe { ignorarAssinatura: true } onde o usuário cancelado PRECISA acessar:
+// a tela de assinatura (pagar de novo), /api/auth/me e o layout que decide o bloqueio.
+export async function obterUsuarioIdDaSessao(opcoes: { ignorarAssinatura?: boolean } = {}): Promise<string | null> {
   const store = await cookies();
-  return store.get(COOKIE_NAME)?.value ?? null;
+  const usuarioId = store.get(COOKIE_NAME)?.value ?? null;
+  if (!usuarioId || opcoes.ignorarAssinatura) return usuarioId;
+
+  const assinatura = await prisma.assinatura.findUnique({ where: { usuarioId }, select: { status: true } });
+  return assinatura?.status === "ativa" ? usuarioId : null;
 }
 
 export async function destruirSessao() {

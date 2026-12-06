@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Check, CalendarClock } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, Check, CalendarClock, FileText } from "lucide-react";
 import { C, TONE } from "@/lib/constants";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -10,6 +11,7 @@ import { Topbar } from "@/components/layout/Topbar";
 import { useApp } from "@/context/AppContext";
 import { PageLoading } from "@/components/ui/Loading";
 import type { TipoNotificacao } from "@/lib/types";
+import { TITULO_AVISO_DADOS_FISCAIS, ROTA_DADOS_FISCAIS } from "@/lib/notificacoes";
 
 const TIPO_INFO: Record<TipoNotificacao, { label: string; tone: "amber" | "cyan" | "purple" | "green" }> = {
   estoque: { label: "Estoque", tone: "amber" },
@@ -22,6 +24,7 @@ const POR_PAGINA = 7;
 
 export default function AlertasPage() {
   const { notificacoes, naoLidas, marcarNotificacaoLida, marcarTodasLidas, alertasVencimento, carregando } = useApp();
+  const router = useRouter();
   const [filtro, setFiltro] = useState("todos");
   const [pagina, setPagina] = useState(1);
 
@@ -118,6 +121,13 @@ export default function AlertasPage() {
                       <Badge tone={info.tone}>{info.label}</Badge>
                       {n.prioridade === "alta" && <Badge tone="red">Prioridade alta</Badge>}
                     </div>
+                    {n.titulo === TITULO_AVISO_DADOS_FISCAIS && (
+                      <div style={{ marginTop: 12 }}>
+                        <BtnGhost icon={<FileText size={16} />} onClick={(e) => { e.stopPropagation(); router.push(ROTA_DADOS_FISCAIS); }}>
+                          Configurar agora
+                        </BtnGhost>
+                      </div>
+                    )}
                   </div>
                 </div>
               );
