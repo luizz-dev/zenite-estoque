@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { obterUsuarioIdDaSessao } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { StatusProvider, FaixaStatus } from "@/components/layout/StatusConexao";
 import { C } from "@/lib/constants";
 
 // Envolve todas as páginas internas. Verifica sessão E assinatura ativa
@@ -31,11 +32,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div style={{ display: "flex", height: "100vh", background: C.bg }}>
-      <Sidebar />
-      <main style={{ flex: 1, overflowY: "auto", padding: "28px 32px", minWidth: 0 }}>
-        {children}
-      </main>
-    </div>
+    <StatusProvider>
+      <div style={{ display: "flex", height: "100vh", background: C.bg }}>
+        <Sidebar />
+        <main style={{ flex: 1, overflowY: "auto", padding: "28px 32px", minWidth: 0 }}>
+          <FaixaStatus />
+          {children}
+        </main>
+      </div>
+    </StatusProvider>
   );
 }

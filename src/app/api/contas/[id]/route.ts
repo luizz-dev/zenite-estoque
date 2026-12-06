@@ -3,6 +3,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { obterUsuarioIdDaSessao } from "@/lib/auth";
 
+const ANTECEDENCIA_PADRAO = 7;
+const ANTECEDENCIA_MAXIMA = 60;
+
+// Dias de antecedência do aviso: inteiro de 0 (só no dia) a 60. Vazio/inválido → padrão (7).
+function antecedenciaValida(valor: unknown): number {
+  if (valor === undefined || valor === null || valor === "") return ANTECEDENCIA_PADRAO;
+  const n = Number(valor);
+  return Number.isInteger(n) && n >= 0 && n <= ANTECEDENCIA_MAXIMA ? n : ANTECEDENCIA_PADRAO;
+}
+
 interface Params { params: Promise<{ id: string }> }
 
 export async function PUT(req: NextRequest, { params }: Params) {
@@ -20,7 +30,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
       categoria: dados.categoria,
       diaVencimento: Number(dados.diaVencimento),
       tipo: dados.tipo === "eventual" ? "eventual" : "fixa",
-      avisoAntecedenciaDias: [1, 7, 14].includes(Number(dados.avisoAntecedenciaDias)) ? Number(dados.avisoAntecedenciaDias) : 7,
+      avisoAntecedenciaDias: antecedenciaValida(dados.avisoAntecedenciaDias),
     },
   });
   if (resultado.count === 0) return NextResponse.json({ erro: "Conta não encontrada." }, { status: 404 });

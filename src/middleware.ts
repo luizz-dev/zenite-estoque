@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { verificarSessao } from "@/lib/sessao-token";
 
 function isRotaPublica(pathname: string) {
   return pathname === "/login" || pathname === "/cadastro" || pathname.startsWith("/cadastro/");
 }
 
-export function middleware(req: NextRequest) {
-  const temSessao = req.cookies.has("zenite_session");
+export async function middleware(req: NextRequest) {
+  // Confere a ASSINATURA do cookie (não basta ele existir): cookie forjado, antigo ou
+  // expirado conta como "sem sessão". Isso também evita laço de redirecionamento
+  // entre /login e /dashboard quando o cookie é inválido.
+  const temSessao = (await verificarSessao(req.cookies.get("zenite_session")?.value)) !== null;
   const { pathname } = req.nextUrl;
   const publica = isRotaPublica(pathname);
 

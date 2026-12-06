@@ -104,6 +104,10 @@ export default function CadastrarItemPage() {
   const margemBruta = +form.precoCusto > 0 && +form.precoVenda > 0 ? (((+form.precoVenda - +form.precoCusto) / +form.precoVenda) * 100).toFixed(1) : null;
   const lucroUn = form.precoCusto && form.precoVenda ? brl(+form.precoVenda - +form.precoCusto) : null;
   const totalQtd = linhas.reduce((a, l) => a + (Number(l.quantidade) || 0), 0);
+  // Qtd. mínima = nível do alerta de estoque baixo. Se for igual/maior que o estoque inicial,
+  // o produto já nasceria em alerta — quase sempre é erro de digitação.
+  const minimo = form.quantidadeMinima === "" ? 8 : Number(form.quantidadeMinima);
+  const minimoInvalido = !Number.isFinite(minimo) || minimo < 0 || (totalQtd > 0 && minimo >= totalQtd);
   const valorEstoque = form.precoVenda && totalQtd ? brl(+form.precoVenda * totalQtd) : null;
   const coresSugeridas = useMemo(
     () => Array.from(new Set(produtos.flatMap((p) => (p.variacoes ?? []).map((v) => v.cor)).filter((c) => c && c !== "Única"))).sort((a, b) => a.localeCompare(b, "pt-BR")),
@@ -121,6 +125,7 @@ export default function CadastrarItemPage() {
       if (erroVariacoes) return erroVariacoes;
       if (!form.precoCusto) return "Informe o preço de custo.";
       if (!form.precoVenda) return "Informe o preço de venda.";
+      if (minimoInvalido) return `A quantidade mínima (${minimo}) precisa ser menor que o estoque total cadastrado (${totalQtd} un.).`;
     }
     if (s === 3) {
       if (!form.fornecedor.trim()) return "Informe o fornecedor.";
@@ -142,7 +147,7 @@ export default function CadastrarItemPage() {
     try {
       await criarProduto({
         nome: form.nome, sku: form.sku, categoria: form.categoria || "Outros", unidade: form.unidade,
-        variacoes: linhasParaEntrada(linhas), quantidadeMinima: Number(form.quantidadeMinima) || 8,
+        variacoes: linhasParaEntrada(linhas), quantidadeMinima: minimo,
         precoCusto: Number(form.precoCusto) || 0, precoVenda: Number(form.precoVenda) || 0,
         fornecedor: form.fornecedor, ncm: form.ncm, descricao: form.descricao,
       });
@@ -276,8 +281,12 @@ export default function CadastrarItemPage() {
                 </div>
                 <div>
                   <FieldLabel>Qtd. Mínima (Alerta)</FieldLabel>
-                  <Input type="number" value={form.quantidadeMinima} onChange={(e) => set("quantidadeMinima", e.target.value)} placeholder="8" />
-                  <p style={{ color: C.textMuted, fontSize: 11, margin: "5px 0 0" }}>Alerta quando atingir este nível</p>
+                  <Input type="number" min={0} value={form.quantidadeMinima} onChange={(e) => set("quantidadeMinima", e.target.value)} placeholder="8" />
+                  <p style={{ color: minimoInvalido ? C.red : C.textMuted, fontSize: 11, margin: "5px 0 0" }}>
+                    {minimoInvalido
+                      ? `Precisa ser menor que o estoque total (${totalQtd} un.)`
+                      : "Alerta quando atingir este nível"}
+                  </p>
                 </div>
                 <div>
                   <FieldLabel>Preço de Custo (R$) <span style={{ color: C.red }}>*</span></FieldLabel>
@@ -353,7 +362,7 @@ export default function CadastrarItemPage() {
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
                     {[
                       ["Nome", form.nome || "—"], ["SKU", form.sku || "—"], ["Categoria", form.categoria || "—"], ["Unidade", form.unidade || "UN"],
-                      ["Estoque Inicial (total)", totalQtd + " un."], ["Qtd. Mínima", (form.quantidadeMinima || "8") + " un."],
+                      ["Estoque Inicial (total)", totalQtd + " un."], ["Qtd. Mínima", minimo + " un."],
                       ["Fornecedor", form.fornecedor || "—"], ["NCM", form.ncm || "—"],
                       ["Preço Custo", form.precoCusto ? brl(+form.precoCusto) : "—"], ["Preço Venda", form.precoVenda ? brl(+form.precoVenda) : "—"],
                       margemBruta ? ["Margem Bruta", `${margemBruta}%`] : null, lucroUn ? ["Lucro/Un.", lucroUn] : null,

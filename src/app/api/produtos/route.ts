@@ -39,6 +39,15 @@ export async function POST(req: NextRequest) {
   const { variacoes } = validacao;
   const total = variacoes.reduce((a, v) => a + v.quantidade, 0);
 
+  // Qtd. mínima = nível do alerta de estoque baixo; precisa ser menor que o estoque inicial.
+  const quantidadeMinima = dados.quantidadeMinima === undefined || dados.quantidadeMinima === "" ? 8 : Number(dados.quantidadeMinima);
+  if (!Number.isFinite(quantidadeMinima) || quantidadeMinima < 0) {
+    return NextResponse.json({ erro: "Informe uma quantidade mínima válida." }, { status: 400 });
+  }
+  if (total > 0 && quantidadeMinima >= total) {
+    return NextResponse.json({ erro: `A quantidade mínima (${quantidadeMinima}) precisa ser menor que o estoque total cadastrado (${total}).` }, { status: 400 });
+  }
+
   // SKU único POR USUÁRIO (ver @@unique([usuarioId, sku]) no schema)
   const existente = await prisma.produto.findUnique({ where: { usuarioId_sku: { usuarioId, sku: dados.sku } } });
   if (existente) {
@@ -54,7 +63,7 @@ export async function POST(req: NextRequest) {
         categoria: dados.categoria || "Outros",
         unidade: dados.unidade || "UN",
         quantidade: total,
-        quantidadeMinima: Number(dados.quantidadeMinima) || 8,
+        quantidadeMinima,
         precoCusto: Number(dados.precoCusto) || 0,
         precoVenda: Number(dados.precoVenda) || 0,
         fornecedor: dados.fornecedor || null,
