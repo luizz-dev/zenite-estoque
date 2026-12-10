@@ -1,3 +1,4 @@
+// Destino: src/app/api/auth/google/callback/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
@@ -39,18 +40,19 @@ export async function GET(req: NextRequest) {
   const perfil = await perfilRes.json(); // { sub, email, email_verified, name, picture }
   if (!perfil.email || !perfil.email_verified) return erro;
 
-  // 3. acha ou cria o usuário
+  // 3. acha ou cria o usuário. O Google já confirmou o e-mail (email_verified acima),
+  //    então a conta entra como "e-mail verificado".
   let usuario = await prisma.usuario.findUnique({ where: { email: perfil.email } });
 
   if (!usuario) {
     usuario = await prisma.usuario.create({
-      data: { nome: perfil.name ?? perfil.email, email: perfil.email, googleId: perfil.sub },
+      data: { nome: perfil.name ?? perfil.email, email: perfil.email, googleId: perfil.sub, emailVerificadoEm: new Date() },
     });
-  } else if (!usuario.googleId) {
-    // já tinha conta por senha: vincula ao Google
+  } else if (!usuario.googleId || !usuario.emailVerificadoEm) {
+    // já tinha conta por senha: vincula ao Google e marca o e-mail como verificado
     usuario = await prisma.usuario.update({
       where: { id: usuario.id },
-      data: { googleId: perfil.sub },
+      data: { googleId: usuario.googleId ?? perfil.sub, emailVerificadoEm: usuario.emailVerificadoEm ?? new Date() },
     });
   }
 

@@ -6,6 +6,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Produto, VariacaoEntrada, NotaFiscal, Notificacao, Movimentacao, Empresa, Usuario, NovaNotaPayload, ContaFixa, Assinatura, PlanoAssinatura } from "@/lib/types";
 import { alertasVencimentoContas, type AlertaVencimento } from "@/lib/utils";
+import { TITULO_AVISO_DADOS_FISCAIS } from "@/lib/notificacoes";
 
 interface AppContextValue {
   carregando: boolean;
@@ -85,7 +86,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const produtosArquivados = useMemo(() => todosProdutos.filter((p) => p.arquivado), [todosProdutos]);
   const [notas, setNotas] = useState<NotaFiscal[]>([]);
   const [movimentacoes, setMovimentacoes] = useState<Movimentacao[]>([]);
-  const [notificacoes, setNotificacoes] = useState<Notificacao[]>([]);
+  const [notificacoesBrutas, setNotificacoes] = useState<Notificacao[]>([]);
+  // O aviso "Configure seus dados fiscais" some sozinho assim que os dados fiscais são salvos.
+  const notificacoes = useMemo(
+    () => notificacoesBrutas.filter((n) => !(n.titulo === TITULO_AVISO_DADOS_FISCAIS && empresa?.configurada)),
+    [notificacoesBrutas, empresa]
+  );
   const [contasFixas, setContasFixas] = useState<ContaFixa[]>([]);
   const [assinatura, setAssinatura] = useState<Assinatura | null>(null);
 
@@ -155,6 +161,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const criarProduto: AppContextValue["criarProduto"] = async (dados) => {
     const novo = await fetchJson<Produto>("/api/produtos", { method: "POST", body: JSON.stringify(dados) });
     setProdutos((ps) => [...ps, novo]);
+    fetchJson<Notificacao[]>("/api/notificacoes").then(setNotificacoes).catch(() => {});
   };
 
   const editarProduto: AppContextValue["editarProduto"] = async (id, dados) => {

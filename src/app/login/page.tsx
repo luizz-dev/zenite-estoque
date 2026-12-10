@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Mail, KeyRound, AlertTriangle } from "lucide-react";
+import { Mail, KeyRound, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { C } from "@/lib/constants";
 import { AuthBackground, AuthSplitCard, AuthField } from "@/components/auth/AuthLayout";
 import { BtnPrimary } from "@/components/ui/Button";
@@ -16,11 +16,13 @@ export default function LoginPage() {
   const [senha, setSenha] = useState("");
   const [lembrar, setLembrar] = useState(true);
   const [erro, setErro] = useState("");
+  const [sucesso, setSucesso] = useState("");
   const [entrando, setEntrando] = useState(false);
 
   useEffect(() => {
-  if (new URLSearchParams(window.location.search).get("erro") === "google")
-    setErro("Não foi possível entrar com o Google. Tente novamente.");
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("erro") === "google") setErro("Não foi possível entrar com o Google. Tente novamente.");
+  if (params.get("redefinida") === "1") setSucesso("Senha alterada com sucesso. Entre com a nova senha.");
   }, []);
 
   const entrar = async () => {
@@ -69,8 +71,13 @@ export default function LoginPage() {
             <input type="checkbox" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)} style={{ accentColor: C.purple1 }} />
             Lembrar-me
           </label>
-          <span style={{ color: C.cyanText, cursor: "pointer" }}>Esqueci minha senha</span>
+          <Link href="/esqueci-senha" style={{ color: C.cyanText, textDecoration: "none" }}>Esqueci minha senha</Link>
         </div>
+        {sucesso && !erro && (
+          <div style={{ borderRadius: 10, border: "1px solid rgba(74,222,128,0.3)", background: "rgba(74,222,128,0.08)", padding: "9px 12px", marginBottom: 16, color: C.green, fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>
+            <CheckCircle2 size={14} /> {sucesso}
+          </div>
+        )}
         {erro && (
           <div style={{ borderRadius: 10, border: "1px solid rgba(248,113,113,0.3)", background: "rgba(248,113,113,0.08)", padding: "9px 12px", marginBottom: 16, color: C.red, fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>
             <AlertTriangle size={14} /> {erro}

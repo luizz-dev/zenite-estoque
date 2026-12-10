@@ -3,6 +3,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { obterUsuarioIdDaSessao } from "@/lib/auth";
 
+const ANTECEDENCIA_PADRAO = 7;
+const ANTECEDENCIA_MAXIMA = 60;
+
+// Dias de antecedência do aviso: inteiro de 0 (só no dia) a 60. Vazio/inválido → padrão (7).
+function antecedenciaValida(valor: unknown): number {
+  if (valor === undefined || valor === null || valor === "") return ANTECEDENCIA_PADRAO;
+  const n = Number(valor);
+  return Number.isInteger(n) && n >= 0 && n <= ANTECEDENCIA_MAXIMA ? n : ANTECEDENCIA_PADRAO;
+}
+
 export async function GET() {
   const usuarioId = await obterUsuarioIdDaSessao();
   if (!usuarioId) return NextResponse.json({ erro: "Não autenticado." }, { status: 401 });
@@ -28,7 +38,7 @@ export async function POST(req: NextRequest) {
       categoria: dados.categoria || "Outros",
       diaVencimento: Number(dados.diaVencimento) || 10,
       tipo: dados.tipo === "eventual" ? "eventual" : "fixa",
-      avisoAntecedenciaDias: [1, 7, 14].includes(Number(dados.avisoAntecedenciaDias)) ? Number(dados.avisoAntecedenciaDias) : 7,
+      avisoAntecedenciaDias: antecedenciaValida(dados.avisoAntecedenciaDias),
     },
   });
 

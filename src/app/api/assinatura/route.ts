@@ -39,7 +39,8 @@ async function obterOuCriarAssinatura(usuarioId: string) {
 
 // GET /api/assinatura — retorna a assinatura (cria uma se não existir)
 export async function GET() {
-  const usuarioId = await obterUsuarioIdDaSessao();
+  // ignorarAssinatura: quem cancelou precisa ler a assinatura para pagar de novo.
+  const usuarioId = await obterUsuarioIdDaSessao({ ignorarAssinatura: true });
   if (!usuarioId) return NextResponse.json({ erro: "Não autenticado." }, { status: 401 });
 
   const assinatura = await obterOuCriarAssinatura(usuarioId);
@@ -50,7 +51,7 @@ export async function GET() {
 // Body: { acao: "trocar-plano", plano: "lite-mensal" | "lite-anual" | "zenite-mensal" | "zenite-anual" }
 //    ou { acao: "cancelar" } ou { acao: "reativar" }
 export async function PATCH(req: NextRequest) {
-  const usuarioId = await obterUsuarioIdDaSessao();
+  const usuarioId = await obterUsuarioIdDaSessao({ ignorarAssinatura: true });
   if (!usuarioId) return NextResponse.json({ erro: "Não autenticado." }, { status: 401 });
 
   const { acao, plano } = await req.json();

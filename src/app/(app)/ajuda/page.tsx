@@ -1,55 +1,356 @@
-import { Plus, FileText, ArrowUpDown, Bell, Wallet, Archive } from "lucide-react";
+"use client";
+
+// Destino: src/app/(app)/ajuda/page.tsx
+import { useMemo, useState, type ReactNode } from "react";
+import Link from "next/link";
+import {
+  Plus, FileText, ArrowUpDown, Bell, Wallet, Search, X, ChevronDown, ShieldCheck, History, CreditCard,
+  HelpCircle, Layers, Archive, AlertTriangle, WifiOff, LayoutDashboard, KeyRound, Hash, Building2, Boxes,
+} from "lucide-react";
 import { C } from "@/lib/constants";
-import { Card } from "@/components/ui/Card";
 import { Topbar } from "@/components/layout/Topbar";
 
-const GUIAS = [
+type Categoria = "Estoque" | "Notas fiscais" | "Dados fiscais" | "Contas e alertas" | "Relatórios" | "Conta e plano";
+const CATEGORIAS: Categoria[] = ["Estoque", "Notas fiscais", "Dados fiscais", "Contas e alertas", "Relatórios", "Conta e plano"];
+
+type Item = {
+  id: string;
+  categoria: Categoria;
+  icon: ReactNode;
+  titulo: string;
+  /** Guia passo a passo… */
+  passos?: string[];
+  /** …ou resposta direta (perguntas frequentes). */
+  resposta?: string;
+  /** Palavras extras para a busca encontrar o item. */
+  chaves?: string;
+  link?: { href: string; texto: string };
+};
+
+const ITENS: Item[] = [
+  // ----- Estoque -----
   {
-    icon: <Plus size={22} />, titulo: "Como cadastrar produtos corretamente",
-    passos: ["Acesse Estoque → Cadastrar Itens no menu lateral.", "Preencha nome, SKU e categoria com termos padronizados.", "Informe o NCM correto — obrigatório para NF-e sem erros.", "Defina preço de custo e venda, depois confirme o cadastro."],
+    id: "cadastrar-produto", categoria: "Estoque", icon: <Plus size={20} />, titulo: "Como cadastrar produtos corretamente",
+    passos: [
+      "Acesse Estoque → Cadastrar Itens no menu lateral.",
+      "Preencha nome, SKU e categoria com termos padronizados.",
+      "Na etapa de preços, adicione as variações (tamanho/cor) com o estoque de cada uma e informe custo e venda.",
+      "Na etapa de detalhes, informe fornecedor e o NCM — o sistema confere o código e mostra a descrição.",
+      "Revise e confirme o cadastro. O produto já fica disponível para emitir NF-e.",
+    ],
+    chaves: "novo produto adicionar sku categoria preço custo venda margem",
+    link: { href: "/estoque/cadastro", texto: "Ir para Cadastrar Itens" },
   },
   {
-    icon: <FileText size={22} />, titulo: "Como emitir uma nota com vários produtos",
-    passos: ["Na Visualização do Estoque, marque o checkbox de cada peça (podem ser tipos diferentes).", "Clique em \"Emitir NF-e\" — o modal já vem com os itens selecionados.", "Preencha destinatário, endereço de entrega (se houver) e forma de pagamento.", "Revise o total e confirme — o estoque de cada item é atualizado automaticamente."],
+    id: "variacoes", categoria: "Estoque", icon: <Layers size={20} />, titulo: "O que são variações (tamanho e cor)?",
+    resposta: "Cada produto tem uma ou mais variações, como \"M / Azul\" ou \"42 / Preto\". O estoque é controlado separadamente em cada variação, e a quantidade total do produto é a soma delas. Se o produto não tem tamanho nem cor, use uma única variação (\"Única\").",
+    chaves: "tamanho cor grade variacao",
   },
   {
-    icon: <ArrowUpDown size={22} />, titulo: "Como dar baixa ou repor estoque sem nota fiscal",
-    passos: ["Clique em \"Movimentar Estoque\" (ou no ícone de setas na linha do produto).", "Escolha \"Dar Baixa\" para perdas/uso interno, ou \"Registrar Entrada\" para reposições.", "Selecione o produto, a quantidade e o motivo.", "Confirme — o estoque é ajustado na hora, sem gerar NF-e."],
+    id: "ncm", categoria: "Estoque", icon: <Hash size={20} />, titulo: "Como conferir se o NCM está correto",
+    passos: [
+      "Digite os 8 números do NCM, sem pontos (ex.: 61091000).",
+      "O sistema consulta a tabela oficial e mostra o código formatado com a descrição.",
+      "Passe o mouse sobre a caixa verde para ver o grupo e o capítulo daquele NCM.",
+      "Se aparecer o aviso laranja, o código não foi encontrado: confira antes de emitir notas com ele.",
+    ],
+    chaves: "ncm codigo mercosul classificacao fiscal",
   },
   {
-    icon: <Bell size={22} />, titulo: "Como usar a Central de Alertas",
-    passos: ["Acesse Alertas no menu lateral para ver todas as notificações.", "Filtre por Estoque, Fiscal, MEI ou Sistema conforme a prioridade.", "Clique em uma notificação não lida para marcá-la como lida.", "Fique de olho nos alertas de MEI e DAS para não perder prazos."],
+    id: "movimentar", categoria: "Estoque", icon: <ArrowUpDown size={20} />, titulo: "Como dar baixa ou repor estoque sem nota fiscal",
+    passos: [
+      "Clique em \"Movimentar Estoque\" (ou no ícone de setas na linha do produto).",
+      "Escolha \"Dar Baixa\" para perdas/uso interno, ou \"Registrar Entrada\" para reposições.",
+      "Selecione o produto, a quantidade e o motivo.",
+      "Confirme — o estoque é ajustado na hora, sem gerar NF-e.",
+    ],
+    chaves: "baixa entrada reposicao saida movimentacao perda venda",
+    link: { href: "/estoque", texto: "Ir para o Estoque" },
   },
   {
-    icon: <Archive size={22} />, titulo: "Como arquivar, ver e desarquivar produtos",
-    passos: ["Em Visualização do Estoque, clique na lixeira do produto. Se ele já foi usado em uma NF-e, não pode ser excluído: a janela oferece \"Arquivar produto\".", "Produto arquivado some do estoque, das baixas, das novas notas, dos alertas e do Dashboard. O histórico e as notas antigas continuam guardados.", "Para ver os arquivados, abra o filtro de status (\"Todos os status\") e escolha \"Arquivados\".", "Na lista de arquivados, clique em \"Desarquivar\" para devolver o produto ao estoque, com o mesmo saldo que ele tinha."],
+    id: "arquivar", categoria: "Estoque", icon: <Archive size={20} />, titulo: "Posso excluir um produto que já vendi?",
+    resposta: "Produtos que já foram usados em uma NF-e não podem ser excluídos, porque a nota precisa continuar ligada ao produto. Nesse caso, arquive o produto: ele sai do estoque e deixa de aparecer para novas notas, mas o histórico fica preservado. Produtos que nunca foram usados em nota podem ser excluídos.",
+    chaves: "excluir apagar deletar arquivar produto",
   },
   {
-    icon: <Wallet size={22} />, titulo: "Como cadastrar contas/despesas fixas",
-    passos: ["Acesse Contas Fixas no menu lateral.", "Clique em \"Nova Conta\" e preencha nome, valor e dia de vencimento.", "Marque como \"Fixa\" se ela se repete todo mês (aluguel, internet...) ou \"Eventual\" se é pontual.", "Contas \"Fixas\" entram automaticamente no cálculo do Lucro do Mês, no Dashboard."],
+    id: "qtd-minima", categoria: "Estoque", icon: <Boxes size={20} />, titulo: "O que é a quantidade mínima (alerta)?",
+    resposta: "É o nível de estoque em que o Zênite avisa que o produto está acabando. Ela precisa ser menor que o estoque que você está cadastrando — senão o produto já nasceria em alerta. Exemplo: com 20 unidades em estoque e mínimo 5, você é avisado quando restarem 5.",
+    chaves: "estoque baixo alerta minimo",
+  },
+
+  // ----- Notas fiscais -----
+  {
+    id: "emitir-nota", categoria: "Notas fiscais", icon: <FileText size={20} />, titulo: "Como emitir uma nota com vários produtos",
+    passos: [
+      "Antes da primeira nota, configure os Dados Fiscais da empresa (veja o guia na categoria Dados fiscais).",
+      "Na Visualização do Estoque, marque o checkbox de cada peça (podem ser tipos diferentes).",
+      "Clique em \"Emitir NF-e\" — o modal já vem com os itens selecionados.",
+      "Preencha destinatário (CPF ou CNPJ), endereço de entrega (se houver) e forma de pagamento.",
+      "Revise o total e confirme — o estoque de cada item é atualizado automaticamente.",
+    ],
+    chaves: "nfe nota fiscal emitir destinatario cpf cnpj pagamento",
+    link: { href: "/estoque", texto: "Ir para o Estoque" },
+  },
+  {
+    id: "nota-venda", categoria: "Notas fiscais", icon: <FileText size={20} />, titulo: "Registrei uma venda na baixa. Como emito a nota dela?",
+    resposta: "Vendas registradas na baixa de estoque ficam marcadas como \"sem nota\" e podem receber a NF-e depois. Como o estoque já foi descontado na baixa, ele não é descontado de novo na emissão. Se a nota for rejeitada, a venda continua sem nota e você pode emitir outra vez.",
+    chaves: "venda baixa sem nota vincular",
+  },
+  {
+    id: "nota-rejeitada", categoria: "Notas fiscais", icon: <AlertTriangle size={20} />, titulo: "Minha nota foi rejeitada ou ficou pendente. E agora?",
+    resposta: "Rejeitada: a SEFAZ (ou a validação do Zênite) encontrou um problema — o motivo aparece na nota e na Central de Alertas. Corrija o dado indicado (muitas vezes é o NCM, o CNPJ ou o endereço) e emita novamente. Pendente: a SEFAZ ainda não confirmou a nota. Não emita outra no lugar às cegas, para não duplicar; aguarde e consulte a nota depois.",
+    chaves: "rejeicao rejeitada pendente erro sefaz motivo cstat",
+  },
+  {
+    id: "sefaz-fora", categoria: "Notas fiscais", icon: <WifiOff size={20} />, titulo: "O que significam os avisos \"Sem internet\" e \"SEFAZ fora do ar\"?",
+    resposta: "A faixa no topo e o cartão no menu lateral mostram a situação da conexão. \"Sem internet\": seu computador perdeu a rede — notas e alterações não serão salvas até voltar. \"Emissor indisponível\": o serviço de notas do Zênite não respondeu. \"SEFAZ fora do ar\": a Receita/SEFAZ não está respondendo; evite emitir notas até o serviço voltar. Os avisos somem sozinhos quando a conexão é restabelecida.",
+    chaves: "offline conexao internet sefaz indisponivel emissor faixa",
+  },
+
+  // ----- Dados fiscais -----
+  {
+    id: "dados-fiscais", categoria: "Dados fiscais", icon: <Building2 size={20} />, titulo: "Como configurar os dados fiscais da empresa",
+    passos: [
+      "Acesse Perfil & Configurações e clique em \"Configurar Agora\" (ou \"Editar Dados Fiscais\").",
+      "Informe CNPJ (14 dígitos), razão social, Inscrição Estadual e regime tributário.",
+      "Digite o CEP (8 dígitos) e consulte: o endereço e o código do município (IBGE) são preenchidos para você.",
+      "Complete número e demais campos e clique em \"Salvar Dados Fiscais\".",
+      "Pronto: o aviso \"Configure seus dados fiscais\" some e você já pode emitir notas.",
+    ],
+    chaves: "cnpj ie inscricao estadual regime mei simples cep endereco empresa configurar fiscal",
+    link: { href: "/perfil/dados-fiscais", texto: "Ir para Dados Fiscais" },
+  },
+  {
+    id: "certificado", categoria: "Dados fiscais", icon: <KeyRound size={20} />, titulo: "O que é o certificado digital A1?",
+    resposta: "É o arquivo (.pfx) emitido por uma certificadora que assina digitalmente suas notas fiscais, comprovando que elas vêm da sua empresa. Para emitir notas com valor fiscal, o certificado precisa estar em nome do CNPJ emitente. Durante a fase de testes do Zênite, as notas usam ambiente de teste e não têm valor fiscal.",
+    chaves: "certificado digital a1 pfx assinatura homologacao teste",
+  },
+
+  // ----- Contas e alertas -----
+  {
+    id: "contas", categoria: "Contas e alertas", icon: <Wallet size={20} />, titulo: "Como cadastrar contas/despesas fixas",
+    passos: [
+      "Acesse Contas Fixas no menu lateral.",
+      "Clique em \"Nova Conta\" e preencha nome, valor e dia de vencimento.",
+      "Marque como \"Fixa\" se ela se repete todo mês (aluguel, internet...) ou \"Eventual\" se é pontual.",
+      "Escolha com quantos dias de antecedência quer ser avisado — use os botões ou digite de 0 a 60 dias.",
+      "Contas \"Fixas\" entram automaticamente no cálculo do Lucro do Mês, no Dashboard.",
+    ],
+    chaves: "despesa aluguel vencimento aviso antecedencia conta fixa eventual",
+    link: { href: "/contas", texto: "Ir para Contas Fixas" },
+  },
+  {
+    id: "alertas", categoria: "Contas e alertas", icon: <Bell size={20} />, titulo: "Como usar a Central de Alertas",
+    passos: [
+      "Acesse Alertas no menu lateral para ver todas as notificações.",
+      "Filtre por Estoque, Fiscal, MEI ou Sistema conforme a prioridade.",
+      "Clique em uma notificação não lida para marcá-la como lida.",
+      "Fique de olho nos alertas de MEI e DAS para não perder prazos.",
+    ],
+    chaves: "notificacao aviso alerta central lida mei das",
+    link: { href: "/alertas", texto: "Ir para Alertas" },
+  },
+
+  // ----- Relatórios -----
+  {
+    id: "historico", categoria: "Relatórios", icon: <History size={20} />, titulo: "Como consultar o histórico de movimentações",
+    passos: [
+      "Acesse Histórico de Movimentações no menu lateral.",
+      "Use o filtro de mês e ano para ver só o período que você quer.",
+      "Veja entradas, saídas, vendas e as notas fiscais emitidas, com data e motivo.",
+    ],
+    chaves: "historico movimentacao mes ano filtro periodo extrato",
+    link: { href: "/historico", texto: "Ir para o Histórico" },
+  },
+  {
+    id: "dashboard", categoria: "Relatórios", icon: <LayoutDashboard size={20} />, titulo: "Como é calculado o Lucro do Mês?",
+    resposta: "No Dashboard, o Lucro do Mês mostra o lucro bruto: as vendas do mês menos o custo dos produtos vendidos. Ao incluir as contas no cálculo, as despesas marcadas como \"Fixas\" são descontadas e o resultado vira o lucro líquido. Contas \"Eventuais\" ficam registradas, mas não entram sozinhas nesse cálculo.",
+    chaves: "dashboard lucro faturamento margem grafico resultado",
+    link: { href: "/dashboard", texto: "Ir para o Dashboard" },
+  },
+
+  // ----- Conta e plano -----
+  {
+    id: "planos", categoria: "Conta e plano", icon: <CreditCard size={20} />, titulo: "Qual a diferença entre Zênite Lite e Zênite?",
+    resposta: "O Zênite Lite custa R$ 29,90 por mês e o Zênite, R$ 79,90 por mês. No plano anual você ganha 10% de desconto. Nesta fase de testes, os dois planos têm os mesmos recursos; os limites de cada um serão definidos mais adiante.",
+    chaves: "plano preco valor mensal anual desconto lite assinatura",
+  },
+  {
+    id: "trocar-plano", categoria: "Conta e plano", icon: <CreditCard size={20} />, titulo: "Como trocar de plano",
+    passos: [
+      "Acesse Perfil & Configurações e vá até a seção da assinatura.",
+      "Em \"Trocar de plano\", escolha o plano e o período (mensal ou anual).",
+      "Confirme a mudança.",
+    ],
+    chaves: "mudar plano upgrade lite zenite anual mensal",
+    link: { href: "/perfil", texto: "Ir para Perfil" },
+  },
+  {
+    id: "cancelar", categoria: "Conta e plano", icon: <ShieldCheck size={20} />, titulo: "O que acontece se eu cancelar a assinatura?",
+    resposta: "O acesso é bloqueado imediatamente, mas sua conta e todos os seus dados (produtos, notas, contas) continuam guardados — nada é apagado. Para voltar, basta entrar, escolher um plano e pagar novamente: tudo estará como você deixou.",
+    chaves: "cancelar assinatura reativar pagar bloqueio dados",
+  },
+  {
+    id: "senha", categoria: "Conta e plano", icon: <HelpCircle size={20} />, titulo: "Esqueci minha senha. Como recupero?",
+    resposta: "A recuperação automática de senha ainda não está disponível. Se você entrou com o Google, use o mesmo botão de login. Caso contrário, entre em contato com o suporte do Zênite para redefinir o acesso.",
+    chaves: "senha esqueci recuperar login acesso google",
   },
 ];
 
-export default function AjudaPage() {
+// ---------- utilidades de busca ----------
+// Remove acentos e põe em minúsculas CARACTERE A CARACTERE: o texto normalizado mantém
+// o mesmo tamanho do original, então dá para destacar o trecho achado no texto real.
+const normalizar = (t: string) =>
+  Array.from(t).map((ch) => ch.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().slice(0, 1) || ch).join("");
+
+function destacar(texto: string, termo: string): ReactNode {
+  const t = normalizar(termo.trim());
+  if (!t) return texto;
+  const base = normalizar(texto);
+  const partes: ReactNode[] = [];
+  let i = 0;
+  let achou = base.indexOf(t, i);
+  while (achou !== -1) {
+    if (achou > i) partes.push(texto.slice(i, achou));
+    partes.push(<mark key={achou} style={{ background: "rgba(0,180,216,0.28)", color: C.white, borderRadius: 3, padding: "0 2px" }}>{texto.slice(achou, achou + t.length)}</mark>);
+    i = achou + t.length;
+    achou = base.indexOf(t, i);
+  }
+  if (i < texto.length) partes.push(texto.slice(i));
+  return <>{partes}</>;
+}
+
+const textoBusca = (it: Item) => normalizar([it.titulo, it.categoria, it.chaves ?? "", it.resposta ?? "", ...(it.passos ?? [])].join(" "));
+
+// ---------- componentes ----------
+function LinhaItem({ item, aberto, onToggle, termo }: { item: Item; aberto: boolean; onToggle: () => void; termo: string }) {
+  const [hov, setHov] = useState(false);
   return (
-    <div>
-      <Topbar titulo="Como Utilizar o Site" sub="Central de ajuda" />
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2,1fr)", gap: 14 }}>
-        {GUIAS.map((g, i) => (
-          <Card key={i}>
-            <div style={{ width: 44, height: 44, borderRadius: 12, background: "linear-gradient(135deg,rgba(87,57,196,0.3),rgba(72,55,232,0.1))", display: "flex", alignItems: "center", justifyContent: "center", color: C.purpleText }}>{g.icon}</div>
-            <h3 style={{ color: C.white, fontSize: 18, fontWeight: 700, margin: "14px 0 15px", lineHeight: 1.35 }}>{g.titulo}</h3>
+    <div style={{ borderRadius: 14, border: `1px solid ${aberto ? "rgba(72,55,232,0.45)" : C.border}`, background: aberto ? "rgba(72,55,232,0.06)" : C.card, overflow: "hidden", transition: "border-color 0.15s, background 0.15s" }}>
+      <button
+        type="button" onClick={onToggle} aria-expanded={aberto}
+        onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+        style={{ width: "100%", display: "flex", alignItems: "center", gap: 14, padding: "15px 18px", background: hov && !aberto ? "rgba(255,255,255,0.025)" : "transparent", border: "none", cursor: "pointer", textAlign: "left" }}
+      >
+        <span style={{ width: 40, height: 40, flexShrink: 0, borderRadius: 11, background: "linear-gradient(135deg,rgba(87,57,196,0.3),rgba(72,55,232,0.1))", display: "flex", alignItems: "center", justifyContent: "center", color: C.purpleText }}>{item.icon}</span>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: "block", color: C.white, fontSize: 16.5, fontWeight: 600, lineHeight: 1.35 }}>{destacar(item.titulo, termo)}</span>
+          <span style={{ display: "block", color: C.textMuted, fontSize: 13, marginTop: 2 }}>{item.categoria} · {item.passos ? `${item.passos.length} passos` : "Pergunta frequente"}</span>
+        </span>
+        <span style={{ color: C.textMuted, display: "flex", transform: aberto ? "rotate(180deg)" : "none", transition: "transform 0.2s" }}><ChevronDown size={18} /></span>
+      </button>
+
+      {aberto && (
+        <div style={{ padding: "2px 18px 18px 72px" }}>
+          {item.passos && (
             <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 10 }}>
-              {g.passos.map((p, j) => (
-                <li key={j} style={{ display: "flex", gap: 10, fontSize: 15.5, color: "#A8B5D1", lineHeight: 1.5 }}>
-                  <span style={{ width: 24, height: 24, flexShrink: 0, borderRadius: "50%", background: "rgba(255,255,255,0.06)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, fontWeight: 700, color: C.purpleText, marginTop: 1 }}>{j + 1}</span>
-                  {p}
+              {item.passos.map((p, j) => (
+                <li key={j} style={{ display: "flex", gap: 10, fontSize: 15.5, color: C.textSec, lineHeight: 1.55 }}>
+                  <span style={{ width: 24, height: 24, flexShrink: 0, borderRadius: "50%", background: "rgba(255,255,255,0.06)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 700, color: C.purpleText, marginTop: 1 }}>{j + 1}</span>
+                  <span>{destacar(p, termo)}</span>
                 </li>
               ))}
             </ol>
-          </Card>
-        ))}
+          )}
+          {item.resposta && <p style={{ margin: 0, fontSize: 15.5, color: C.textSec, lineHeight: 1.65 }}>{destacar(item.resposta, termo)}</p>}
+          {item.link && (
+            <Link href={item.link.href} style={{ display: "inline-block", marginTop: 14, color: C.cyanText, fontSize: 14.5, fontWeight: 600, textDecoration: "none" }}>
+              {item.link.texto} →
+            </Link>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function AjudaPage() {
+  const [busca, setBusca] = useState("");
+  const [categoria, setCategoria] = useState<Categoria | "Todos">("Todos");
+  const [abertos, setAbertos] = useState<Set<string>>(new Set());
+
+  const indice = useMemo(() => ITENS.map((it) => ({ it, texto: textoBusca(it) })), []);
+
+  const resultados = useMemo(() => {
+    const termos = normalizar(busca.trim()).split(/\s+/).filter(Boolean);
+    return indice
+      .filter(({ it, texto }) => (categoria === "Todos" || it.categoria === categoria) && termos.every((t) => texto.includes(t)))
+      .map(({ it }) => it);
+  }, [indice, busca, categoria]);
+
+  const buscando = busca.trim().length > 0;
+  const alternar = (id: string) =>
+    setAbertos((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  // Com busca e poucos resultados, já abre o conteúdo para o trecho encontrado ficar visível.
+  const estaAberto = (id: string) => abertos.has(id) || (buscando && resultados.length <= 3);
+
+  // Sem busca e em "Todos": agrupa por categoria, na ordem fixa.
+  const grupos = CATEGORIAS.map((c) => ({ categoria: c, itens: resultados.filter((r) => r.categoria === c) })).filter((g) => g.itens.length > 0);
+
+  return (
+    <div>
+      <Topbar titulo="Como Utilizar o Site" sub="Central de ajuda" />
+
+      {/* Busca */}
+      <div style={{ borderRadius: 18, border: `1px solid ${C.border}`, padding: "26px 28px", marginBottom: 18, background: "linear-gradient(135deg,rgba(87,57,196,0.22),rgba(0,180,216,0.08))" }}>
+        <h2 style={{ color: C.white, fontSize: 22, fontWeight: 700, margin: "0 0 4px" }}>Como podemos ajudar?</h2>
+        <p style={{ color: C.textSec, fontSize: 15.5, margin: "0 0 16px" }}>Busque por um assunto ou escolha um tema abaixo.</p>
+        <div style={{ position: "relative" }}>
+          <span style={{ position: "absolute", left: 16, top: "50%", transform: "translateY(-50%)", color: C.textMuted, display: "flex" }}><Search size={19} /></span>
+          <input
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Escape") setBusca(""); }}
+            placeholder="Ex.: emitir nota, NCM, cancelar assinatura, certificado..."
+            aria-label="Buscar na central de ajuda"
+            style={{ width: "100%", boxSizing: "border-box", background: C.cardInner, border: `1px solid ${C.border}`, borderRadius: 12, padding: "14px 44px 14px 46px", fontSize: 16, color: C.white, outline: "none", fontFamily: "inherit" }}
+          />
+          {buscando && (
+            <button type="button" onClick={() => setBusca("")} aria-label="Limpar busca" style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", background: "transparent", border: "none", color: C.textMuted, cursor: "pointer", display: "flex", padding: 4 }}>
+              <X size={18} />
+            </button>
+          )}
+        </div>
+
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 14 }}>
+          {(["Todos", ...CATEGORIAS] as const).map((c) => {
+            const ativo = categoria === c;
+            return (
+              <button key={c} type="button" onClick={() => setCategoria(c)} style={{
+                padding: "7px 14px", borderRadius: 999, cursor: "pointer", fontSize: 14, fontWeight: 500,
+                border: `1px solid ${ativo ? C.purple1 : C.border}`, background: ativo ? "rgba(72,55,232,0.25)" : "rgba(255,255,255,0.03)", color: ativo ? C.white : C.textSec,
+              }}>{c}</button>
+            );
+          })}
+        </div>
       </div>
+
+      <p style={{ color: C.textMuted, fontSize: 14, margin: "0 2px 12px" }}>
+        {resultados.length} {resultados.length === 1 ? "tópico" : "tópicos"}{buscando ? <> para &quot;{busca.trim()}&quot;</> : null}
+      </p>
+
+      {resultados.length === 0 ? (
+        <div style={{ textAlign: "center", padding: "46px 20px", borderRadius: 14, border: `1px dashed ${C.border}` }}>
+          <p style={{ color: C.white, fontSize: 17, fontWeight: 600, margin: "0 0 6px" }}>Nada encontrado</p>
+          <p style={{ color: C.textMuted, fontSize: 15, margin: "0 0 14px" }}>Tente outras palavras ou veja todos os temas.</p>
+          <button type="button" onClick={() => { setBusca(""); setCategoria("Todos"); }} style={{ background: "transparent", border: `1px solid ${C.border}`, borderRadius: 9, padding: "8px 16px", color: C.cyanText, cursor: "pointer", fontSize: 14.5 }}>Limpar busca e filtros</button>
+        </div>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+          {grupos.map((g) => (
+            <section key={g.categoria}>
+              {categoria === "Todos" && (
+                <h3 style={{ color: C.purpleText, fontSize: 13, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", margin: "0 2px 10px" }}>{g.categoria}</h3>
+              )}
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {g.itens.map((it) => (
+                  <LinhaItem key={it.id} item={it} aberto={estaAberto(it.id)} onToggle={() => alternar(it.id)} termo={busca} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

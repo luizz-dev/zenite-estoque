@@ -8,6 +8,7 @@ require_once dirname(__DIR__) . '/vendor/autoload.php';
 require_once __DIR__ . '/NFeConfig.php';
 require_once __DIR__ . '/NFeEmissor.php';
 require_once __DIR__ . '/NFeDanfe.php';
+require_once __DIR__ . '/NFeStatus.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -39,7 +40,7 @@ try {
         responder(401, ['erro' => 'Token de serviço inválido.']);
     }
 
-    if ($metodo !== 'POST' || !in_array($caminho, ['/emitir', '/consultar', '/danfe'], true)) {
+    if ($metodo !== 'POST' || !in_array($caminho, ['/emitir', '/consultar', '/danfe', '/status-sefaz'], true)) {
         responder(404, ['erro' => 'Rota não encontrada.']);
     }
 
@@ -59,6 +60,13 @@ try {
         header('Content-Length: ' . strlen($pdf));
         echo $pdf;
         exit;
+    }
+
+    if ($caminho === '/status-sefaz') {
+        if ($emissor->modo() === 'simulado') {
+            responder(200, ['online' => true, 'simulado' => true, 'cStat' => '', 'motivo' => 'Modo simulado: não há SEFAZ real para consultar.']);
+        }
+        responder(200, consultarStatusSefaz($config, (string) ($dados['cnpj'] ?? ''), (string) ($dados['uf'] ?? '')));
     }
 
     if ($caminho === '/emitir') {

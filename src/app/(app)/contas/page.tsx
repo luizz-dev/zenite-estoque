@@ -45,9 +45,13 @@ function ModalConta({ contaEditando, onClose }: { contaEditando: ContaFixa | nul
 
   const salvar = async () => {
     if (!form.nome.trim() || !form.valor) return setErro("Nome e valor são obrigatórios.");
+    const dias = Number(form.avisoAntecedenciaDias);
+    if (form.avisoAntecedenciaDias.trim() === "" || !Number.isInteger(dias) || dias < 0 || dias > 60) {
+      return setErro("Informe os dias de antecedência do aviso: de 0 a 60.");
+    }
     setErro(""); setSalvando(true);
     try {
-      const dados = { nome: form.nome, valor: Number(form.valor), categoria: form.categoria, diaVencimento: Number(form.diaVencimento) || 10, tipo: form.tipo, avisoAntecedenciaDias: Number(form.avisoAntecedenciaDias) || 7 };
+      const dados = { nome: form.nome, valor: Number(form.valor), categoria: form.categoria, diaVencimento: Number(form.diaVencimento) || 10, tipo: form.tipo, avisoAntecedenciaDias: dias };
       if (contaEditando) await editarConta(contaEditando.id, dados);
       else await criarConta(dados);
       onClose();
@@ -107,7 +111,19 @@ function ModalConta({ contaEditando, onClose }: { contaEditando: ContaFixa | nul
                   );
                 })}
               </div>
-              <p style={{ color: C.textMuted, fontSize: 14, margin: "6px 0 0" }}>Só vale para contas &quot;Fixas&quot; — é quando o alerta de vencimento vai aparecer na Central de Alertas.</p>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10 }}>
+                <span style={{ color: C.textSec, fontSize: 14 }}>Ou digite:</span>
+                <div style={{ width: 90 }}>
+                  <Input
+                    type="number" min={0} max={60} step={1}
+                    value={form.avisoAntecedenciaDias}
+                    onChange={(e) => set("avisoAntecedenciaDias", e.target.value)}
+                    placeholder="7"
+                  />
+                </div>
+                <span style={{ color: C.textSec, fontSize: 14 }}>dias antes</span>
+              </div>
+              <p style={{ color: C.textMuted, fontSize: 14, margin: "6px 0 0" }}>De 0 a 60 dias (0 = avisar só no dia do vencimento). Só vale para contas &quot;Fixas&quot; — é quando o alerta de vencimento vai aparecer na Central de Alertas.</p>
             </div>
 
             {erro && (

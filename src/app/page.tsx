@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { obterUsuarioIdDaSessao } from "@/lib/auth";
 
 export default async function RootPage() {
-  const usuarioId = await obterUsuarioIdDaSessao();
+  // ignorarAssinatura: quem cancelou também vai para /dashboard; o layout do app
+  // é quem decide mandar para a tela de pagamento.
+  const usuarioId = await obterUsuarioIdDaSessao({ ignorarAssinatura: true });
   redirect(usuarioId ? "/dashboard" : "/login");
 }

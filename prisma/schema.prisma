@@ -22,6 +22,8 @@ model Usuario {
   endereco     String?
   formaPagamento String? // "cartao" | "pix" — apenas informativo neste protótipo
   googleId  String? @unique
+  // Quando o e-mail foi confirmado (link enviado no cadastro, redefinição de senha ou login Google). null = não confirmado.
+  emailVerificadoEm DateTime?
   criadoEm     DateTime @default(now())
 
   empresa       Empresa?
@@ -33,6 +35,7 @@ model Usuario {
   notificacoes  Notificacao[]
   variacoes     VariacaoProduto[]
   avisoFiscal   AvisoFiscal?
+  tokensEmail   TokenEmail[]
 
   @@map("usuarios")
 }
@@ -272,4 +275,21 @@ model AvisoFiscal {
   usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
   @@map("avisos_fiscais")
+}
+
+// Tokens de uso único enviados por e-mail ("verificacao" = confirmar e-mail,
+// "redefinicao" = criar nova senha). Guarda só o HASH do token, nunca o token.
+model TokenEmail {
+  id        String    @id @default(cuid())
+  tipo      String
+  tokenHash String    @unique
+  expiraEm  DateTime
+  usadoEm   DateTime?
+  criadoEm  DateTime  @default(now())
+
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId, tipo])
+  @@map("tokens_email")
 }

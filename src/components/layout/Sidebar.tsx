@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { C } from "@/lib/constants";
 import { useApp } from "@/context/AppContext";
+import { useConexao, cardStatus } from "@/components/layout/StatusConexao";
 
 function Logo() {
   return (
@@ -64,6 +65,8 @@ export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { naoLidas, limparEstado } = useApp();
+  const { estado, ambiente } = useConexao();
+  const status = cardStatus(estado, ambiente);
   const estoqueAtivo = pathname.startsWith("/estoque");
   const [estoqueAberto, setEstoqueAberto] = useState(estoqueAtivo);
 
@@ -132,10 +135,11 @@ export function Sidebar() {
 
       <div style={{ borderRadius: 12, border: `1px solid ${C.border}`, background: C.card, padding: 14, marginTop: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-          <span style={{ color: C.cyan, display: "flex" }}><ShieldCheck size={18} /></span>
-          <p style={{ color: C.white, fontSize: 14.5, fontWeight: 600, margin: 0 }}>SEFAZ Online</p>
+          <span style={{ color: status.cor, display: "flex" }}><ShieldCheck size={18} /></span>
+          <p style={{ color: C.white, fontSize: 14.5, fontWeight: 600, margin: 0 }}>{status.titulo}</p>
+          <span title={status.titulo} style={{ width: 8, height: 8, borderRadius: "50%", background: status.cor, marginLeft: "auto", flexShrink: 0 }} />
         </div>
-        <p style={{ color: C.textMuted, fontSize: 13, lineHeight: 1.5, margin: "0 0 10px" }}>Homologação conectada e operante.</p>
+        <p style={{ color: C.textMuted, fontSize: 13, lineHeight: 1.5, margin: "0 0 10px" }}>{status.texto}</p>
         <button onClick={sair} style={{
           width: "100%", background: "transparent", border: `1px solid ${C.border}`, borderRadius: 8,
           padding: "7px", fontSize: 12.5, color: C.textSec, cursor: "pointer",
