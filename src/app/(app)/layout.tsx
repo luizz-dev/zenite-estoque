@@ -5,6 +5,7 @@ import { obterUsuarioIdDaSessao } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { StatusProvider, FaixaStatus } from "@/components/layout/StatusConexao";
+import { FaixaEmail } from "@/components/layout/FaixaEmail";
 import { C } from "@/lib/constants";
 
 // Envolve todas as páginas internas. Verifica sessão E assinatura ativa
@@ -37,6 +38,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Sidebar />
         <main style={{ flex: 1, overflowY: "auto", padding: "28px 32px", minWidth: 0 }}>
           <FaixaStatus />
+          <FaixaEmail />
           {children}
         </main>
       </div>

@@ -5,18 +5,25 @@ function isRotaPublica(pathname: string) {
   return pathname === "/login" || pathname === "/cadastro" || pathname.startsWith("/cadastro/");
 }
 
+// Páginas de e-mail (esqueci/redefinir senha, confirmar e-mail): abrem COM ou SEM login,
+// porque o link do e-mail pode ser aberto em qualquer navegador.
+function isRotaLivre(pathname: string) {
+  return pathname === "/esqueci-senha" || pathname === "/redefinir-senha" || pathname === "/verificar-email";
+}
+
 export async function middleware(req: NextRequest) {
   // Confere a ASSINATURA do cookie (não basta ele existir): cookie forjado, antigo ou
   // expirado conta como "sem sessão". Isso também evita laço de redirecionamento
   // entre /login e /dashboard quando o cookie é inválido.
   const temSessao = (await verificarSessao(req.cookies.get("zenite_session")?.value)) !== null;
   const { pathname } = req.nextUrl;
+  const livre = isRotaLivre(pathname);
   const publica = isRotaPublica(pathname);
 
-  if (!temSessao && !publica && pathname !== "/") {
+  if (!temSessao && !publica && !livre && pathname !== "/") {
     return NextResponse.redirect(new URL("/login", req.url));
   }
-  if (temSessao && publica) {
+  if (temSessao && publica && !livre) {
     return NextResponse.redirect(new URL("/dashboard", req.url));
   }
 

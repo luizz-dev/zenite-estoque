@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { hashSenha, criarSessao } from "@/lib/auth";
 import { PLANOS_ASSINATURA } from "@/lib/constants";
+import { urlBase } from "@/lib/email/enviar";
+import { enviarEmailVerificacao } from "@/lib/email/verificacao";
 
 function calcularProximaCobranca(plano: string): Date {
   const d = new Date();
@@ -51,6 +53,10 @@ export async function POST(req: NextRequest) {
   });
 
   await criarSessao(usuario.id);
+
+  // Envia o link de confirmação de e-mail. Se falhar, o cadastro continua: a faixa
+  // "Confirme seu e-mail" dentro do app tem o botão de reenviar.
+  await enviarEmailVerificacao(urlBase(req), usuario).catch((e) => console.error("Falha ao enviar verificação:", e));
 
   return NextResponse.json({ id: usuario.id, nome: usuario.nome, email: usuario.email });
 }

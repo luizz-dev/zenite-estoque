@@ -11,11 +11,13 @@ export async function GET() {
   const usuarioId = await obterUsuarioIdDaSessao({ ignorarAssinatura: true });
   if (!usuarioId) return NextResponse.json({ usuario: null }, { status: 401 });
 
-  const usuario = await prisma.usuario.findUnique({
+  const bruto = await prisma.usuario.findUnique({
     where: { id: usuarioId },
-    select: { id: true, nome: true, email: true, celular: true, cpfCnpj: true, cep: true, endereco: true, formaPagamento: true },
+    select: { id: true, nome: true, email: true, celular: true, cpfCnpj: true, cep: true, endereco: true, formaPagamento: true, emailVerificadoEm: true },
   });
-  if (!usuario) return NextResponse.json({ usuario: null }, { status: 401 });
+  if (!bruto) return NextResponse.json({ usuario: null }, { status: 401 });
+  const { emailVerificadoEm, ...dados } = bruto;
+  const usuario = { ...dados, emailVerificado: Boolean(emailVerificadoEm) };
 
   // Roda sempre que o app carrega (login, cadastro, recarregar). Garante o aviso
   // "Configure seus dados fiscais" para quem ainda não configurou; some ao salvar.

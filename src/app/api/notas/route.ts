@@ -87,6 +87,11 @@ export async function POST(req: NextRequest) {
       const empresa = await tx.empresa.findUnique({ where: { usuarioId } });
       const usuario = await tx.usuario.findUnique({ where: { id: usuarioId } });
 
+      // E-mail confirmado é exigido para emitir NF-e (a faixa no topo do app tem o botão de reenviar).
+      if (!usuario?.emailVerificadoEm) {
+        throw new Error("Confirme seu e-mail antes de emitir notas fiscais. Enviamos um link de confirmação para o seu e-mail.");
+      }
+
       if (!empresa?.configurada) {
         throw new Error("Configure os dados fiscais da empresa antes de emitir uma NF-e.");
       }
