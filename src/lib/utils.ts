@@ -39,9 +39,64 @@ export const getCfop = (ufDestino: string, ufEmpresa: string): string =>
 export const proximoNumeroNota = (numerosExistentes: number[]): number =>
   (numerosExistentes.length ? Math.max(...numerosExistentes) : 229) + 1;
 
-/** Produtos com estoque baixo (mas não esgotado) — usados nos alertas do Dashboard. */
-export const produtosComEstoqueBaixo = (produtos: Produto[]): Produto[] =>
-  produtos.filter((p) => p.quantidade > 0 && p.quantidade <= p.quantidadeMinima);
+/**
+ * Status de UMA quantidade em relação ao mínimo do produto:
+ * 0 = esgotado; acima do mínimo = ativo; até ~40% do mínimo (no mínimo 1 un.) = crítico; entre os dois = alerta.
+ */
+export const statusPorMinimo = (qtd: number, minimo: number): StatusEstoque => {
+  if (qtd <= 0) return "esgotado";
+  if (qtd > minimo) return "ativo";
+  return qtd <= Math.max(1, Math.floor(minimo * 0.4)) ? "critico" : "alerta";
+};
+
+/** Status de uma variação (tamanho/cor), usando a quantidade mínima do produto. */
+export const statusVariacao = (v: { quantidade: number }, p: { quantidadeMinima: number }): StatusEstoque =>
+  statusPorMinimo(v.quantidade, p.quantidadeMinima);
+
+const GRAVIDADE: Record<StatusEstoque, number> = { ativo: 0, alerta: 1, critico: 2, esgotado: 0 };
+
+/**
+ * Status do PRODUTO = o pior entre as suas variações com estoque. Só é "esgotado" se o total for 0.
+ * Assim, um produto com total alto mas uma variação (ex.: M/Azul) acabando já aparece em alerta.
+ */
+export const statusProduto = (p: Produto): StatusEstoque => {
+  if (p.quantidade <= 0) return "esgotado";
+  const vars = p.variacoes?.length ? p.variacoes : [{ quantidade: p.quantidade }];
+  return vars.reduce<StatusEstoque>((pior, v) => {
+    if (v.quantidade <= 0) return pior; // variação zerada não conta como "pior"; fica de fora dos alertas de baixa
+    const s = statusVariacao(v, p);
+    return GRAVIDADE[s] > GRAVIDADE[pior] ? s : pior;
+  }, "ativo");
+};
+
+export interface AlertaEstoqueVariacao {
+  produto: Produto;
+  variacao: { id: string; tamanho: string; cor: string; sku: string; quantidade: number };
+  status: StatusEstoque;
+}
+
+/**
+ * Variações com estoque baixo (acima de 0 e até a quantidade mínima do produto) — pior primeiro.
+ * Produtos arquivados não entram. Usado nos alertas do Dashboard e nos contadores do Estoque.
+ */
+export const variacoesComEstoqueBaixo = (produtos: Produto[]): AlertaEstoqueVariacao[] => {
+  const lista: AlertaEstoqueVariacao[] = [];
+  for (const p of produtos) {
+    if (p.arquivado) continue;
+    const vars = p.variacoes?.length ? p.variacoes : [{ id: p.id, tamanho: "Único", cor: "Única", sku: p.sku, quantidade: p.quantidade }];
+    for (const v of vars) {
+      const status = statusVariacao(v, p);
+      if (status === "alerta" || status === "critico") lista.push({ produto: p, variacao: v, status });
+    }
+  }
+  return lista.sort((a, b) => a.variacao.quantidade - b.variacao.quantidade);
+};
+
+/** Produtos com estoque baixo (mas não esgotado): têm ao menos uma variação em alerta/crítico. */
+export const produtosComEstoqueBaixo = (produtos: Produto[]): Produto[] => {
+  const ids = new Set(variacoesComEstoqueBaixo(produtos).map((a) => a.produto.id));
+  return produtos.filter((p) => ids.has(p.id));
+};
 
 /** Notas emitidas no mês/ano atual (usadas no Lucro do Mês e no gráfico de Ticket Médio). */
 export const notasDoMesAtual = (notas: NotaFiscal[]): NotaFiscal[] => {
@@ -52,14 +107,34 @@ export const notasDoMesAtual = (notas: NotaFiscal[]): NotaFiscal[] => {
   });
 };
 
-/** Soma das contas do tipo "fixa" (as "eventuais" só entram se o usuário pedir explicitamente). */
+/** Soma das contas do tipo "fixa" (todo mês). */
 export const somaContasFixas = (contas: ContaFixa[]): number =>
   contas.filter((c) => c.tipo === "fixa").reduce((a, c) => a + c.valor, 0);
 
+/** Data da conta eventual; contas antigas sem data usam o dia em que foram cadastradas. */
+export const dataDaContaEventual = (c: ContaFixa): Date => new Date(c.dataEventual ?? c.criadoEm);
+
+/** Contas eventuais cuja data cai no mês/ano atual. */
+export const contasEventuaisDoMes = (contas: ContaFixa[]): ContaFixa[] => {
+  const agora = new Date();
+  return contas.filter((c) => {
+    if (c.tipo !== "eventual") return false;
+    const d = dataDaContaEventual(c);
+    return d.getMonth() === agora.getMonth() && d.getFullYear() === agora.getFullYear();
+  });
+};
+
+/** Soma das eventuais do mês atual. */
+export const somaContasEventuaisDoMes = (contas: ContaFixa[]): number =>
+  contasEventuaisDoMes(contas).reduce((a, c) => a + c.valor, 0);
+
+/** Total de despesas do mês atual: todas as fixas + as eventuais datadas neste mês. */
+export const somaContasDoMes = (contas: ContaFixa[]): number => somaContasFixas(contas) + somaContasEventuaisDoMes(contas);
+
 /**
  * Lucro do mês = (preço de venda − preço de custo) de cada item vendido nas
- * notas do mês. Se `considerarContas` for true, subtrai também a soma das
- * contas/despesas fixas cadastradas para o mês.
+ * notas do mês. Se `considerarContas` for true, subtrai também as despesas do mês:
+ * contas fixas + contas eventuais com data neste mês.
  */
 export const calcularLucroMes = (
   notas: NotaFiscal[],
@@ -85,7 +160,7 @@ export const calcularLucroMes = (
     const custo = (mov.produtoId ? mapaCusto.get(mov.produtoId) : 0) ?? 0;
     lucroBruto += (mov.valor ?? 0) - custo * mov.quantidade;
   }
-  const totalContas = somaContasFixas(contas);
+  const totalContas = somaContasDoMes(contas);
   return { lucroBruto, totalContas, lucroLiquido: lucroBruto - totalContas };
 };
 

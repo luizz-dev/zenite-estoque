@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import { criarSessao } from "@/lib/auth";
+import { VERSAO_TERMOS } from "@/lib/termos";
 
 export async function GET(req: NextRequest) {
   const APP_URL = process.env.APP_URL?.replace(/\/$/, "") || req.nextUrl.origin;
@@ -60,5 +61,9 @@ export async function GET(req: NextRequest) {
 
   // quem ainda não completou a Etapa 2 (CPF/CNPJ, endereço) vai pro checkout
   const destino = usuario.cpfCnpj ? "/dashboard" : "/cadastro/checkout";
+  // LGPD: quem ainda não aceitou os termos aceita antes de seguir (volta para o destino depois).
+  if (!usuario.aceiteTermosEm || usuario.versaoTermos !== VERSAO_TERMOS) {
+    return NextResponse.redirect(new URL(`/aceitar-termos?proximo=${encodeURIComponent(destino)}`, APP_URL));
+  }
   return NextResponse.redirect(new URL(destino, APP_URL));
 }

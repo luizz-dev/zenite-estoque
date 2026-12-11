@@ -17,7 +17,8 @@ export async function GET() {
     include: { itens: true },
     orderBy: { emitidaEm: "desc" },
   });
-  return NextResponse.json(notas.map((nota) => ({
+  // xmlAssinado é interno (usado só na consulta de notas pendentes): não vai para o navegador.
+  return NextResponse.json(notas.map(({ xmlAssinado: _xmlAssinado, ...nota }) => ({
     ...nota,
     temDanfe: Boolean(nota.xmlAutorizado),
   })));
@@ -50,6 +51,14 @@ export async function POST(req: NextRequest) {
           select: { id: true, produtoId: true, variacaoId: true, quantidade: true },
         });
         if (!venda) throw new Error("Venda não encontrada ou já possui nota fiscal emitida.");
+        // Nota desta venda ainda pendente na SEFAZ: emitir outra poderia duplicar a nota.
+        const pendenteDaVenda = await tx.notaFiscal.findFirst({
+          where: { usuarioId, movimentacaoOrigemId: venda.id, statusFiscal: "pendente" },
+          select: { numero: true },
+        });
+        if (pendenteDaVenda) {
+          throw new Error(`A NF-e #${String(pendenteDaVenda.numero).padStart(5, "0")} desta venda está pendente na SEFAZ. Consulte a situação dela no Histórico antes de emitir outra.`);
+        }
         if (payload.itens.length !== 1 || payload.itens[0].produtoId !== venda.produtoId || payload.itens[0].quantidade !== venda.quantidade) {
           throw new Error("Os itens da nota não correspondem à venda selecionada.");
         }
@@ -68,6 +77,7 @@ export async function POST(req: NextRequest) {
       for (const item of payload.itens) {
         const produto = await tx.produto.findFirst({ where: { id: item.produtoId, usuarioId } });
         if (!produto) throw new Error(`Produto ${item.nome} não encontrado.`);
+        if (produto.arquivado) throw new Error(`O produto ${produto.nome} está arquivado. Desarquive-o em Estoque para emitir nota com ele.`);
         const variacao = await obterVariacao(tx, usuarioId, produto.id, item.variacaoId ?? venda?.variacaoId);
         itensResolvidos.push({ item, variacaoId: variacao.id });
 
@@ -155,6 +165,8 @@ export async function POST(req: NextRequest) {
         })),
         csosn: payload.csosn,
         formaPagamento: payload.formaPagamento,
+        // Só para testes: NFE_SIMULACAO=pendente (ou rejeicao) no .env força esse resultado no modo simulado.
+        ...(process.env.NFE_MODE !== "real" && process.env.NFE_SIMULACAO ? { simulacao: process.env.NFE_SIMULACAO } : {}),
       };
 
       const serviceUrl = process.env.NFE_SERVICE_URL;
@@ -204,6 +216,9 @@ export async function POST(req: NextRequest) {
           chaveAcesso: fiscal.chaveAcesso || null,
           protocolo: fiscal.protocolo || null,
           xmlAutorizado: fiscal.xmlAutorizado || null,
+          // Pendente: guarda o XML assinado e a venda de origem para resolver na consulta.
+          xmlAssinado: statusFiscal === "pendente" ? (fiscal.xmlAssinado || null) : null,
+          movimentacaoOrigemId: venda?.id ?? null,
           itens: {
             create: itensResolvidos.map(({ item, variacaoId }) => ({
               produtoId: item.produtoId,

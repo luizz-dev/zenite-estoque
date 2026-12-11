@@ -13,6 +13,7 @@
 import { mascararCpfCnpj, mascararCep, somenteDigitos } from "@/lib/mascaras";
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { IdCard, MapPin, Home, Hash, Building2, AlertTriangle, CreditCard, QrCode, Check, Eye, EyeOff } from "lucide-react";import { C, PLANOS_ASSINATURA } from "@/lib/constants";
 import { AuthBackground, AuthSplitCard, AuthField, OnboardingStepper } from "@/components/auth/AuthLayout";
 import { BtnPrimary } from "@/components/ui/Button";
@@ -46,6 +47,7 @@ export default function AssinaturaEtapa2Page() {
   const [plano, setPlano] = useState<PlanoValor>("zenite-mensal");
   const [planoRecolhido, setPlanoRecolhido] = useState(true);
   const [erro, setErro] = useState("");
+  const [aceitouTermos, setAceitouTermos] = useState(false);
 
   const [etapa, setEtapa] = useState<Etapa>("form");
   const [modal, setModal] = useState<null | "cartao" | "pix">(null);
@@ -117,6 +119,10 @@ export default function AssinaturaEtapa2Page() {
       setErro("Escolha a forma de pagamento (Cartão ou Pix) para continuar.");
       return false;
     }
+    if (!aceitouTermos) {
+      setErro("Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.");
+      return false;
+    }
     setErro("");
     return true;
   };
@@ -141,6 +147,7 @@ export default function AssinaturaEtapa2Page() {
           endereco: enderecoCompleto,
           formaPagamento,
           plano,
+          aceitouTermos,
         }),
       }).catch(() => null),
       new Promise((r) => setTimeout(r, ATRASO_CONFIRMACAO_MS)),
@@ -313,6 +320,15 @@ export default function AssinaturaEtapa2Page() {
                   <AlertTriangle size={14} /> {erro}
                 </div>
               )}
+
+              <label style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBottom: 14, color: "#A8B5D1", fontSize: 12.5, lineHeight: 1.5, cursor: "pointer" }}>
+                <input type="checkbox" checked={aceitouTermos} onChange={(e) => { setAceitouTermos(e.target.checked); if (e.target.checked) setErro(""); }} style={{ accentColor: C.purple1, marginTop: 3 }} />
+                <span>
+                  Li e aceito os{" "}
+                  <Link href="/termos" target="_blank" style={{ color: C.cyanText, textDecoration: "none" }}>Termos de Uso</Link> e a{" "}
+                  <Link href="/privacidade" target="_blank" style={{ color: C.cyanText, textDecoration: "none" }}>Política de Privacidade</Link>.
+                </span>
+              </label>
 
               <BtnPrimary onClick={finalizar} style={{ width: "100%", padding: 12 }}>
                 Finalizar cadastro →

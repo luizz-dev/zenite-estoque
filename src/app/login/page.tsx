@@ -94,6 +94,11 @@ export default function LoginPage() {
           color: C.white, fontSize: 13, fontWeight: 600, textDecoration: "none", marginBottom: 18,}}>
             Entrar com Google
           </a>
+        <p style={{ textAlign: "center", color: "#A8B5D1", fontSize: 11.5, margin: "-6px 0 16px", lineHeight: 1.5 }}>
+          Ao continuar, você concorda com os{" "}
+          <Link href="/termos" target="_blank" style={{ color: C.cyanText, textDecoration: "none" }}>Termos de Uso</Link> e a{" "}
+          <Link href="/privacidade" target="_blank" style={{ color: C.cyanText, textDecoration: "none" }}>Política de Privacidade</Link>.
+        </p>
 
         <p style={{ textAlign: "center", color: "#A8B5D1", fontSize: 12.5, margin: 0 }}>
           Não possui conta? <Link href="/cadastro" style={{ color: C.cyanText, fontWeight: 600, textDecoration: "none" }}>Cadastro</Link>

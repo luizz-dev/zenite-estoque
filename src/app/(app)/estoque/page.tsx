@@ -3,7 +3,7 @@
 import { Fragment, useMemo, useState } from "react";
 import { Filter, Info, Package, BarChart3, AlertTriangle, Trash2, Tag, ArrowUp, FileText, Pencil, ArrowUpDown, ChevronDown, Archive, ArchiveRestore } from "lucide-react";
 import { C } from "@/lib/constants";
-import { brl, pctMargem, getStatusEstoque } from "@/lib/utils";
+import { brl, pctMargem, statusProduto, statusVariacao, variacoesComEstoqueBaixo } from "@/lib/utils";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Select } from "@/components/ui/Input";
@@ -52,7 +52,7 @@ export default function EstoquePage() {
   const filtrados = useMemo(() => {
     const r = lista.filter((p) => {
       const catOk = catFiltro === "Todas" || p.categoria === catFiltro;
-      const stOk = stFiltro === "todos" || stFiltro === "arquivados" || getStatusEstoque(p.quantidade) === stFiltro;
+      const stOk = stFiltro === "todos" || stFiltro === "arquivados" || statusProduto(p) === stFiltro;
       return catOk && stOk;
     });
     return [...r].sort((a, b) => {
@@ -117,13 +117,15 @@ export default function EstoquePage() {
 
   const totalUn = produtos.reduce((a, p) => a + p.quantidade, 0);
   const valorTotal = produtos.reduce((a, p) => a + p.precoVenda * p.quantidade, 0);
-  const alertas = produtos.filter((p) => p.quantidade > 0 && p.quantidade <= 8).length;
+  // Alerta por variação: conta os produtos com ao menos uma variação (tamanho/cor) em alerta ou crítica.
+  const alertasVar = variacoesComEstoqueBaixo(produtos);
+  const alertas = new Set(alertasVar.map((a) => a.produto.id)).size;
   const esgotados = produtos.filter((p) => p.quantidade === 0).length;
 
   const metricCards = [
     { l: "Unidades em Estoque", v: `${totalUn.toLocaleString("pt-BR")} un.`, sub: "Total de produtos ativos", icon: <Package size={22} />, glow: "rgba(72,55,232,0.18)" },
     { l: "Valor Total do Estoque", v: brl(valorTotal), sub: "Soma preço × quantidade", icon: <BarChart3 size={22} />, glow: "rgba(0,180,216,0.18)" },
-    { l: "Itens com Alerta", v: `${alertas} produtos`, sub: "Quantidade ≤ 8 unidades", icon: <AlertTriangle size={22} />, glow: "rgba(245,124,0,0.18)" },
+    { l: "Itens com Alerta", v: `${alertas} produtos`, sub: `${alertasVar.length} variaç${alertasVar.length === 1 ? "ão" : "ões"} abaixo do mínimo`, icon: <AlertTriangle size={22} />, glow: "rgba(245,124,0,0.18)" },
     { l: "Itens Esgotados", v: `${esgotados} produtos`, sub: "Quantidade = 0 no estoque", icon: <Trash2 size={22} />, glow: "rgba(248,113,113,0.18)" },
   ];
 
@@ -222,12 +224,12 @@ export default function EstoquePage() {
               {exibidos.length === 0 ? (
                 <tr><td colSpan={8} style={{ padding: 40, textAlign: "center", color: C.textMuted }}>{verArquivados ? "Nenhum produto arquivado." : "Nenhum produto encontrado com esses filtros."}</td></tr>
               ) : exibidos.map((p) => {
-                const status = getStatusEstoque(p.quantidade);
+                const status = statusProduto(p);
                 const isChecked = selecionados.has(p.id);
                 const margem = pctMargem(p.precoCusto, p.precoVenda);
                 const qtdPct = Math.min(100, (p.quantidade / 80) * 100);
-                const qtdColor = p.quantidade === 0 || p.quantidade <= 3 ? C.red : p.quantidade <= 8 ? C.amber : "#E2E8F5";
-                const barColor = p.quantidade === 0 ? C.red : p.quantidade <= 8 ? C.amber : C.green;
+                const qtdColor = status === "esgotado" || status === "critico" ? C.red : status === "alerta" ? C.amber : "#E2E8F5";
+                const barColor = status === "esgotado" || status === "critico" ? C.red : status === "alerta" ? C.amber : C.green;
                 const variacoes = p.variacoes ?? [];
                 const aberto = expandidos.has(p.id);
                 return (
@@ -290,12 +292,12 @@ export default function EstoquePage() {
                         <p style={{ color: C.textMuted, fontSize: 13, margin: "10px 0 6px", textTransform: "uppercase", letterSpacing: "0.04em" }}>Estoque por variação</p>
                         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                           {variacoes.map((v) => {
-                            const st = getStatusEstoque(v.quantidade);
+                            const st = statusVariacao(v, p);
                             return (
                               <div key={v.id} style={{ display: "grid", gridTemplateColumns: "1.3fr 1.3fr 90px 90px auto", gap: 10, alignItems: "center", padding: "8px 12px", borderRadius: 8, background: C.cardInner }}>
                                 <span style={{ color: C.white, fontSize: 15 }}>{rotuloVariacao(v) || "Única (sem tamanho/cor)"}</span>
                                 <span style={{ color: C.textMuted, fontSize: 13.5 }}>SKU {v.sku}</span>
-                                <span style={{ color: v.quantidade <= 3 ? C.red : v.quantidade <= 8 ? C.amber : "#E2E8F5", fontWeight: 500 }}>{v.quantidade} un.</span>
+                                <span style={{ color: st === "esgotado" || st === "critico" ? C.red : st === "alerta" ? C.amber : "#E2E8F5", fontWeight: 500 }}>{v.quantidade} un.</span>
                                 <Badge tone={TONE_STATUS[st]}>{LABEL_STATUS[st]}</Badge>
                                 <div style={{ display: "flex", gap: 2 }}>
                                   {!verArquivados && (

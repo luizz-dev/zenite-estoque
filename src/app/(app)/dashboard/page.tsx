@@ -5,7 +5,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
 import { Coins, Boxes, FileText, AlertTriangle, ArrowUp, ArrowDown, ExternalLink, Wallet, Info } from "lucide-react";
 import { C, LIMITE_ANUAL_MEI } from "@/lib/constants";
-import { brl, variacaoNumerica, ehVendaSemNota, produtosComEstoqueBaixo, calcularLucroMes, ticketPorFormaPagamento, tendenciaOperacional } from "@/lib/utils";
+import { brl, variacaoNumerica, ehVendaSemNota, variacoesComEstoqueBaixo, calcularLucroMes, ticketPorFormaPagamento, tendenciaOperacional } from "@/lib/utils";
+import { rotuloVariacao } from "@/lib/variacoes";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -117,7 +118,8 @@ export default function DashboardPage() {
   const pctLimite = Math.round((faturamento.anualAcumulado / LIMITE_ANUAL_MEI) * 100);
   const toneLimite = pctLimite >= 85 ? "red" : pctLimite >= 60 ? "amber" : "purple";
   const restante = LIMITE_ANUAL_MEI - faturamento.anualAcumulado;
-  const baixoEstoque = produtosComEstoqueBaixo(produtos);
+  // Alerta por variação (tamanho/cor): cada uma é comparada com a quantidade mínima do produto.
+  const baixoEstoque = variacoesComEstoqueBaixo(produtos);
 
   return (
     <div className="zn-page-enter">
@@ -184,12 +186,12 @@ export default function DashboardPage() {
           </div>
           <p style={{ color: lucroExibido >= 0 ? C.white : C.red, fontSize: 26, fontWeight: 700, margin: "16px 0 0" }}>{brl(lucroExibido)}</p>
           <p style={{ color: C.textMuted, fontSize: 14, fontWeight: 500, margin: "7px 0 16px" }}>
-            Estimativa: (preço de venda − preço de custo) dos itens vendidos{considerarContas ? " − contas fixas do mês" : ""}. Não inclui impostos, a menos que estejam nas contas fixas.
+            Estimativa: (preço de venda − preço de custo) dos itens vendidos{considerarContas ? " − contas do mês (fixas + eventuais com data neste mês)" : ""}. Não inclui impostos, a menos que estejam nas contas.
           </p>
 
           <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", marginBottom: 12 }}>
             <input type="checkbox" checked={considerarContas} onChange={(e) => setConsiderarContas(e.target.checked)} style={{ accentColor: C.purple1, width: 15, height: 15, cursor: "pointer" }} />
-            <span style={{ color: C.textSec, fontSize: 14 }}>Considerando as contas fixas ({brl(totalContas)})</span>
+            <span style={{ color: C.textSec, fontSize: 14 }}>Considerando as contas do mês ({brl(totalContas)})</span>
           </label>
 
           <Link href="/contas" style={{ textDecoration: "none" }}>
@@ -234,13 +236,13 @@ export default function DashboardPage() {
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 20 }}>
             {baixoEstoque.length === 0 && <p style={{ color: C.textMuted, fontSize: 14.5 }}>Nenhum item com estoque baixo agora.</p>}
-            {baixoEstoque.map((p) => (
-              <div key={p.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", border: "1px solid rgba(245,124,0,0.18)", background: "rgba(245,124,0,0.04)", borderRadius: 12, padding: "10px 12px" }}>
+            {baixoEstoque.map(({ produto: p, variacao: v, status }) => (
+              <div key={v.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", border: "1px solid rgba(245,124,0,0.18)", background: "rgba(245,124,0,0.04)", borderRadius: 12, padding: "10px 12px" }}>
                 <div>
-                  <p style={{ color: C.white, fontSize: 15.5, fontWeight: 500, margin: 0 }}>{p.nome}</p>
-                  <p style={{ color: C.textMuted, fontSize: 14, margin: "2px 0 0" }}>SKU {p.sku}</p>
+                  <p style={{ color: C.white, fontSize: 15.5, fontWeight: 500, margin: 0 }}>{p.nome}{rotuloVariacao(v) ? ` · ${rotuloVariacao(v)}` : ""}</p>
+                  <p style={{ color: C.textMuted, fontSize: 14, margin: "2px 0 0" }}>SKU {v.sku} · mínimo {p.quantidadeMinima} un.</p>
                 </div>
-                <Badge tone="amber">{p.quantidade} un.</Badge>
+                <Badge tone={status === "critico" ? "red" : "amber"}>{v.quantidade} un.</Badge>
               </div>
             ))}
           </div>

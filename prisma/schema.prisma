@@ -24,6 +24,9 @@ model Usuario {
   googleId  String? @unique
   // Quando o e-mail foi confirmado (link enviado no cadastro, redefinição de senha ou login Google). null = não confirmado.
   emailVerificadoEm DateTime?
+  // LGPD: quando o usuário aceitou os Termos de Uso e a Política de Privacidade, e qual versão (src/lib/termos.ts).
+  aceiteTermosEm DateTime?
+  versaoTermos   String?
   criadoEm     DateTime @default(now())
 
   empresa       Empresa?
@@ -115,6 +118,12 @@ model NotaFiscal {
   protocolo        String?
   xmlAutorizado    String?  @db.Text
   emitidaEm        DateTime @default(now())
+  // XML assinado guardado SÓ enquanto a nota está pendente (necessário para montar o XML autorizado na consulta)
+  xmlAssinado      String?  @db.Text
+  // Venda (movimentação) que originou a nota; usada para vincular a venda quando a nota pendente for autorizada
+  movimentacaoOrigemId String?
+  // Última consulta de situação na SEFAZ (evita consultar a mesma nota várias vezes seguidas)
+  consultadaEm     DateTime?
   
 
   itens         ItemNotaFiscal[]
@@ -138,6 +147,8 @@ model ContaFixa {
   diaVencimento         Int      @default(10)
   tipo                  String   @default("fixa")
   avisoAntecedenciaDias Int      @default(7)
+  // Só para contas "eventual": data da despesa. Entra no Lucro do Mês do mês dessa data.
+  dataEventual          DateTime?
   criadoEm              DateTime @default(now())
   atualizadoEm          DateTime @updatedAt
 
