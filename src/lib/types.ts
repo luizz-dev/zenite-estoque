@@ -173,9 +173,9 @@ export interface ContaFixa {
   diaVencimento: number;
   tipo: TipoConta;
   avisoAntecedenciaDias: number;
+  dataEventual?: string | null; // só contas eventuais: data da despesa (entra no Lucro do mês dela)
   criadoEm: string;
 }
-
 export type PlanoAssinatura = "lite-mensal" | "lite-anual" | "zenite-mensal" | "zenite-anual";
 export type StatusAssinatura = "ativa" | "cancelada";
 

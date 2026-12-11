@@ -5,7 +5,9 @@ import { obterUsuarioIdDaSessao } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { StatusProvider, FaixaStatus } from "@/components/layout/StatusConexao";
+import { VERSAO_TERMOS } from "@/lib/termos";
 import { FaixaEmail } from "@/components/layout/FaixaEmail";
+import { ConsultaPendentes } from "@/components/layout/ConsultaPendentes";
 import { C } from "@/lib/constants";
 
 // Envolve todas as páginas internas. Verifica sessão E assinatura ativa
@@ -16,6 +18,11 @@ import { C } from "@/lib/constants";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const usuarioId = await obterUsuarioIdDaSessao({ ignorarAssinatura: true }); // o bloqueio é decidido logo abaixo
   if (!usuarioId) redirect("/login");
+
+  // LGPD: quem ainda não aceitou a versão atual dos Termos e da Política (contas antigas e login com Google)
+  // passa pela tela de aceite uma vez.
+  const aceite = await prisma.usuario.findUnique({ where: { id: usuarioId }, select: { aceiteTermosEm: true, versaoTermos: true } });
+  if (!aceite?.aceiteTermosEm || aceite.versaoTermos !== VERSAO_TERMOS) redirect("/aceitar-termos");
 
   const hdrs = await headers();
   const pathname = hdrs.get("x-pathname") ?? "";
@@ -39,6 +46,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <main style={{ flex: 1, overflowY: "auto", padding: "28px 32px", minWidth: 0 }}>
           <FaixaStatus />
           <FaixaEmail />
+          <ConsultaPendentes />
           {children}
         </main>
       </div>

@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Plus, Wallet, Pencil, Trash2, Calendar, X, Check, AlertTriangle } from "lucide-react";
 import { C, CATEGORIAS_CONTA } from "@/lib/constants";
-import { brl, somaContasFixas } from "@/lib/utils";
+import { brl, somaContasFixas, somaContasEventuaisDoMes, dataDaContaEventual } from "@/lib/utils";
 import { OPCOES_ANTECEDENCIA } from "@/lib/utils";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -30,7 +30,7 @@ function ModalCentralizado({ onClose, maxWidth, children }: { onClose: () => voi
   );
 }
 
-const FORM_VAZIO = { nome: "", valor: "", categoria: CATEGORIAS_CONTA[0], diaVencimento: "10", tipo: "fixa" as TipoConta, avisoAntecedenciaDias: "7" };
+const FORM_VAZIO = { nome: "", valor: "", categoria: CATEGORIAS_CONTA[0], diaVencimento: "10", tipo: "fixa" as TipoConta, avisoAntecedenciaDias: "7", dataEventual: "" };
 
 function ModalConta({ contaEditando, onClose }: { contaEditando: ContaFixa | null; onClose: () => void }) {
   const { criarConta, editarConta } = useApp();
@@ -38,6 +38,7 @@ function ModalConta({ contaEditando, onClose }: { contaEditando: ContaFixa | nul
     nome: contaEditando.nome, valor: String(contaEditando.valor), categoria: contaEditando.categoria,
     diaVencimento: String(contaEditando.diaVencimento), tipo: contaEditando.tipo,
     avisoAntecedenciaDias: String(contaEditando.avisoAntecedenciaDias ?? 7),
+    dataEventual: contaEditando.tipo === "eventual" ? dataDaContaEventual(contaEditando).toISOString().slice(0, 10) : "",
   } : FORM_VAZIO);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -45,13 +46,14 @@ function ModalConta({ contaEditando, onClose }: { contaEditando: ContaFixa | nul
 
   const salvar = async () => {
     if (!form.nome.trim() || !form.valor) return setErro("Nome e valor são obrigatórios.");
+    if (form.tipo === "eventual" && !/^\d{4}-\d{2}-\d{2}$/.test(form.dataEventual)) return setErro("Informe a data da conta eventual.");
     const dias = Number(form.avisoAntecedenciaDias);
     if (form.avisoAntecedenciaDias.trim() === "" || !Number.isInteger(dias) || dias < 0 || dias > 60) {
       return setErro("Informe os dias de antecedência do aviso: de 0 a 60.");
     }
     setErro(""); setSalvando(true);
     try {
-      const dados = { nome: form.nome, valor: Number(form.valor), categoria: form.categoria, diaVencimento: Number(form.diaVencimento) || 10, tipo: form.tipo, avisoAntecedenciaDias: dias };
+      const dados = { nome: form.nome, valor: Number(form.valor), categoria: form.categoria, diaVencimento: Number(form.diaVencimento) || 10, tipo: form.tipo, avisoAntecedenciaDias: dias, dataEventual: form.tipo === "eventual" ? form.dataEventual : null };
       if (contaEditando) await editarConta(contaEditando.id, dados);
       else await criarConta(dados);
       onClose();
@@ -74,7 +76,11 @@ function ModalConta({ contaEditando, onClose }: { contaEditando: ContaFixa | nul
             <div><FieldLabel>Nome da Conta *</FieldLabel><Input value={form.nome} onChange={(e) => set("nome", e.target.value)} placeholder="Ex: Aluguel do ponto" /></div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
               <div><FieldLabel>Valor (R$) *</FieldLabel><Input type="number" value={form.valor} onChange={(e) => set("valor", e.target.value)} placeholder="0,00" /></div>
-              <div><FieldLabel>Dia do Vencimento</FieldLabel><Input type="number" min={1} max={31} value={form.diaVencimento} onChange={(e) => set("diaVencimento", e.target.value)} placeholder="10" /></div>
+              {form.tipo === "eventual" ? (
+                <div><FieldLabel>Data da conta *</FieldLabel><Input type="date" value={form.dataEventual} onChange={(e) => set("dataEventual", e.target.value)} /></div>
+              ) : (
+                <div><FieldLabel>Dia do Vencimento</FieldLabel><Input type="number" min={1} max={31} value={form.diaVencimento} onChange={(e) => set("diaVencimento", e.target.value)} placeholder="10" /></div>
+              )}
             </div>
             <div>
               <FieldLabel>Categoria</FieldLabel>
@@ -95,7 +101,7 @@ function ModalConta({ contaEditando, onClose }: { contaEditando: ContaFixa | nul
                   );
                 })}
               </div>
-              <p style={{ color: C.textMuted, fontSize: 14, margin: "6px 0 0" }}>Contas &quot;Fixas&quot; entram automaticamente no cálculo do Lucro do Mês no Dashboard. Contas &quot;Eventuais&quot; ficam registradas, mas não entram sozinhas nesse cálculo.</p>
+              <p style={{ color: C.textMuted, fontSize: 14, margin: "6px 0 0" }}>Contas &quot;Fixas&quot; entram todo mês no cálculo do Lucro do Mês. Contas &quot;Eventuais&quot; têm uma data e entram no Lucro do Mês apenas do mês dessa data.</p>
             </div>
 
             <div>
@@ -170,7 +176,7 @@ export default function ContasFixasPage() {
   if (carregando) return <PageLoading titulo="Contas Fixas" sub="Despesas mensais do negócio" />;
 
   const totalFixas = somaContasFixas(contasFixas);
-  const totalEventuais = contasFixas.filter((c) => c.tipo === "eventual").reduce((a, c) => a + c.valor, 0);
+  const totalEventuais = somaContasEventuaisDoMes(contasFixas);
 
   return (
     <div className="zn-page-enter">
@@ -183,9 +189,9 @@ export default function ContasFixasPage() {
           <p style={{ color: C.textMuted, fontSize: 14, margin: "6px 0 0" }}>Usado no cálculo do Lucro do Mês</p>
         </Card>
         <Card>
-          <p style={{ color: C.textSec, fontSize: 14, margin: 0 }}>Total em Contas Eventuais</p>
+          <p style={{ color: C.textSec, fontSize: 14, margin: 0 }}>Contas Eventuais deste mês</p>
           <p style={{ color: C.white, fontSize: 26, fontWeight: 700, margin: "8px 0 0" }}>{brl(totalEventuais)}</p>
-          <p style={{ color: C.textMuted, fontSize: 14 , margin: "6px 0 0" }}>Não entram sozinhas no cálculo</p>
+          <p style={{ color: C.textMuted, fontSize: 14 , margin: "6px 0 0" }}>Também entram no Lucro do Mês</p>
         </Card>
         <Card style={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", gap: 10 }}>
           <BtnPrimary icon={<Plus size={16} />} style={{ width: "100%" }} onClick={() => { setContaAtiva(null); setModal("nova"); }}>Nova Conta</BtnPrimary>
@@ -208,7 +214,7 @@ export default function ContasFixasPage() {
                   <div>
                     <p style={{ color: C.white, fontSize: 16.5, fontWeight: 500, margin: 0 }}>{c.nome}</p>
                     <p style={{ color: C.textMuted, fontSize: 15 , margin: "2px 0 0", display: "flex", alignItems: "center", gap: 6 }}>
-                      {c.categoria} <Calendar size={14} /> Vence dia {c.diaVencimento}
+                      {c.categoria} <Calendar size={14} /> {c.tipo === "eventual" ? `Em ${dataDaContaEventual(c).toLocaleDateString("pt-BR")}` : `Vence dia ${c.diaVencimento}`}
                     </p>
                   </div>
                 </div>

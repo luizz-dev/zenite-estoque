@@ -5,10 +5,13 @@ function isRotaPublica(pathname: string) {
   return pathname === "/login" || pathname === "/cadastro" || pathname.startsWith("/cadastro/");
 }
 
-// Páginas de e-mail (esqueci/redefinir senha, confirmar e-mail): abrem COM ou SEM login,
-// porque o link do e-mail pode ser aberto em qualquer navegador.
+// Páginas de e-mail (esqueci/redefinir senha, confirmar e-mail) e páginas legais (termos, privacidade):
+// abrem COM ou SEM login, porque o link do e-mail pode ser aberto em qualquer navegador.
 function isRotaLivre(pathname: string) {
-  return pathname === "/esqueci-senha" || pathname === "/redefinir-senha" || pathname === "/verificar-email";
+  return (
+    pathname === "/esqueci-senha" || pathname === "/redefinir-senha" || pathname === "/verificar-email" ||
+    pathname === "/termos" || pathname === "/privacidade"
+  );
 }
 
 export async function middleware(req: NextRequest) {
