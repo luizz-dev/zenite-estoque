@@ -1,4 +1,4 @@
-# Zênite — Gestão de Estoque e NF-e
+<img width="1916" height="961" alt="image" src="https://github.com/user-attachments/assets/03b520d4-315c-403a-968a-34e3af372d62" /># Zênite — Gestão de Estoque e NF-e
 
 Sistema web de gestão para MEIs e microempresas, com controle de estoque, contas fixas, alertas e emissão de NF-e.
 
@@ -17,7 +17,7 @@ Projeto de TCC do curso Técnico em Desenvolvimento de Sistemas (Etec Jaraguá).
 ### Controle de Estoque | Histórico de Movimentação (Clique para vizualizar melhor)
 
 <img width="1914" height="957" alt="image" src="https://github.com/user-attachments/assets/61641ce3-d972-400d-a76f-23239bca490d" />
-<img width="1918" height="961" alt="image" src="https://github.com/user-attachments/assets/159123a0-d8b2-4e56-9277-375f7be476d5" />
+<img width="1916" height="961" alt="image" src="https://github.com/user-attachments/assets/bd756e89-d128-48a2-8f99-d7c0f59fbf3f" />
 
 ## Funcionalidades
 
