@@ -40,7 +40,7 @@ try {
         responder(401, ['erro' => 'Token de serviço inválido.']);
     }
 
-    if ($metodo !== 'POST' || !in_array($caminho, ['/emitir', '/consultar', '/danfe', '/status-sefaz'], true)) {
+    if ($metodo !== 'POST' || !in_array($caminho, ['/emitir', '/consultar', '/danfe', '/status-sefaz', '/cancelar', '/carta-correcao'], true)) {
         responder(404, ['erro' => 'Rota não encontrada.']);
     }
 
@@ -72,7 +72,14 @@ try {
     if ($caminho === '/emitir') {
         responder(200, $emissor->emitir($dados));
     }
-    responder(200, $emissor->consultar((string) ($dados['chave'] ?? '')));
+    if ($caminho === '/cancelar') {
+        responder(200, $emissor->cancelar((string) ($dados['chave'] ?? ''), (string) ($dados['justificativa'] ?? ''), (string) ($dados['protocolo'] ?? '')));
+    }
+    if ($caminho === '/carta-correcao') {
+        responder(200, $emissor->cartaCorrecao((string) ($dados['chave'] ?? ''), (string) ($dados['texto'] ?? ''), (int) ($dados['sequencia'] ?? 0)));
+    }
+    $xmlAssinado = isset($dados['xmlAssinado']) && is_string($dados['xmlAssinado']) && $dados['xmlAssinado'] !== '' ? $dados['xmlAssinado'] : null;
+    responder(200, $emissor->consultar((string) ($dados['chave'] ?? ''), $xmlAssinado));
 
 } catch (InvalidArgumentException $e) {
     responder(422, ['status' => 'rejeitada', 'cStat' => '', 'motivo' => 'Validação local: ' . $e->getMessage(), 'ambiente' => isset($emissor) ? $emissor->ambiente() : 'desconhecido']);

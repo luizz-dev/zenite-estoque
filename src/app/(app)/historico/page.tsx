@@ -10,7 +10,9 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Topbar } from "@/components/layout/Topbar";
 import { useApp } from "@/context/AppContext";
-import type { StatusFiscal } from "@/lib/types";
+import type { StatusFiscal, EventoNota } from "@/lib/types";
+import { ModalEventoNota } from "@/components/notas/ModalEventoNota";
+import { dentroDoPrazoDeCancelamento, limiteCancelamento } from "@/lib/notas/regras";
 import { PageLoading } from "@/components/ui/Loading";
 import { BtnPrimary } from "@/components/ui/Button";
 import { ModalNFeMulti } from "@/components/estoque/ModalNFeMulti";
@@ -22,15 +24,21 @@ type Periodo = { ano: number; mes: number }; // mes: 0 = janeiro ... 11 = dezemb
 
 type Evento =
   | { tipo: "entrada" | "saida"; id: string; item: string; qtd: number; motivo?: string | null; observacao?: string | null; data: string; valor?: number | null; notaId?: string | null; mov: Movimentacao }
-  | { tipo: "nfe"; id: string; numero: number; itens: { nome: string; sku: string; ncm: string; cfop: string; quantidade: number; valorUnitario: number }[]; valorTotal: number; destinatarioNome: string; destinatarioDoc: string; destinatarioUf: string; formaPagamento: string; statusFiscal: StatusFiscal; motivoRejeicao?: string | null; temDanfe?: boolean; data: string };
+  | { tipo: "nfe"; id: string; numero: number; itens: { nome: string; sku: string; ncm: string; cfop: string; quantidade: number; valorUnitario: number }[]; valorTotal: number; destinatarioNome: string; destinatarioDoc: string; destinatarioUf: string; formaPagamento: string; statusFiscal: StatusFiscal; motivoRejeicao?: string | null; temDanfe?: boolean; autorizadaEm?: string | null; eventos?: EventoNota[]; emitidaEm: string; data: string };
 
 export default function HistoricoPage() {
-  const { movimentacoes, notas, produtos, empresa, carregando } = useApp();
+  const { movimentacoes, notas, produtos, empresa, carregando, recarregarTudo } = useApp();
   const router = useRouter();
   const [vendaParaNota, setVendaParaNota] = useState<Movimentacao | null>(null);
   const [filtro, setFiltro] = useState<"todos" | "entrada" | "saida" | "nfe">("todos");
   const [expandido, setExpandido] = useState<Set<string>>(new Set());
   const [pagina, setPagina] = useState(1);
+  // Consulta da situação de notas pendentes na SEFAZ
+  const [consultando, setConsultando] = useState<string | null>(null);
+  const [avisoConsulta, setAvisoConsulta] = useState<{ id: string; texto: string } | null>(null);
+  // Cancelamento e carta de correção
+  const [modalEvento, setModalEvento] = useState<{ modo: "cancelar" | "cce"; id: string; numero: number } | null>(null);
+  const [avisoEvento, setAvisoEvento] = useState<{ id: string; texto: string } | null>(null);
   const hoje = new Date();
   // Abre no mês atual. null = todos os períodos.
   const [periodo, setPeriodo] = useState<Periodo | null>({ ano: hoje.getFullYear(), mes: hoje.getMonth() });
@@ -40,6 +48,20 @@ export default function HistoricoPage() {
     setPagina(1);
   };
 
+  const consultarNota = async (id: string) => {
+    setConsultando(id);
+    setAvisoConsulta(null);
+    try {
+      const r = await fetch(`/api/notas/${id}/consultar`, { method: "POST" });
+      const j = await r.json().catch(() => ({}));
+      setAvisoConsulta({ id, texto: j.mensagem || j.erro || "Não foi possível consultar agora." });
+      if (r.ok && ["autorizada", "rejeitada", "cancelada"].includes(j.resultado)) await recarregarTudo();
+    } catch {
+      setAvisoConsulta({ id, texto: "Sem conexão com o servidor. Tente novamente." });
+    } finally {
+      setConsultando(null);
+    }
+  };
   const toggleExpandir = (id: string) => setExpandido((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
   const handleFiltro = (novo: "todos" | "entrada" | "saida" | "nfe") => {
@@ -52,7 +74,7 @@ export default function HistoricoPage() {
     const nfes: Evento[] = notas.map((n) => ({
       tipo: "nfe", id: n.id, numero: n.numero, itens: n.itens, valorTotal: n.valorTotal,
       destinatarioNome: n.destinatarioNome, destinatarioDoc: n.destinatarioDoc, destinatarioUf: n.destinatarioUf,
-      formaPagamento: n.formaPagamento, statusFiscal: n.statusFiscal, motivoRejeicao: n.motivoRejeicao, temDanfe: n.temDanfe, data: n.emitidaEm,
+      formaPagamento: n.formaPagamento, statusFiscal: n.statusFiscal, motivoRejeicao: n.motivoRejeicao, temDanfe: n.temDanfe, autorizadaEm: n.autorizadaEm, eventos: n.eventos, emitidaEm: n.emitidaEm, data: n.emitidaEm,
     }));
     return [...movs, ...nfes].sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
   }, [movimentacoes, notas]);
@@ -184,6 +206,11 @@ export default function HistoricoPage() {
                       {isNfe && ev.statusFiscal === "rejeitada" && ev.motivoRejeicao && (
                         <p style={{ color: C.red, fontSize: 13, margin: "3px 0 0" }}>{ev.motivoRejeicao}</p>
                       )}
+                      {isNfe && ev.statusFiscal === "pendente" && (
+                        <p style={{ color: C.amber, fontSize: 13, margin: "3px 0 0" }}>
+                          {avisoConsulta?.id === ev.id ? avisoConsulta.texto : "Aguardando confirmação da SEFAZ. O sistema consulta sozinho de tempos em tempos."}
+                        </p>
+                      )}
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                       {!isNfe && ev.tipo === "saida" && ev.motivo === MOTIVO_VENDA && !ev.notaId && (
@@ -194,6 +221,20 @@ export default function HistoricoPage() {
                         >
                           Emitir NF-e
                         </BtnPrimary>
+                      )}
+                      {isNfe && ev.statusFiscal === "pendente" && (
+                        <button
+                          type="button"
+                          disabled={consultando === ev.id}
+                          onClick={(e) => { e.stopPropagation(); consultarNota(ev.id); }}
+                          style={{
+                            padding: "7px 14px", borderRadius: 8, border: `1px solid ${C.amber}`, background: "transparent",
+                            color: C.amber, fontSize: 14, fontWeight: 600, cursor: consultando === ev.id ? "default" : "pointer",
+                            opacity: consultando === ev.id ? 0.6 : 1,
+                          }}
+                        >
+                          {consultando === ev.id ? "Consultando..." : "Consultar situação"}
+                        </button>
                       )}
                       <p style={{ color: C.textMuted, fontSize: 16, margin: 0 }}>{new Date(ev.data).toLocaleString("pt-BR")}</p>
                       {isNfe && <span style={{ color: C.textMuted, display: "flex", transform: isOpen ? "rotate(180deg)" : "none", transition: "transform 0.2s" }}><ChevronDown size={16} /></span>}
@@ -225,6 +266,55 @@ export default function HistoricoPage() {
                           <Printer size={15} /> Imprimir
                         </button>
                       </div>
+
+                      {ev.statusFiscal === "autorizada" && ((nota) => {
+                        const noPrazo = dentroDoPrazoDeCancelamento(nota);
+                        return (
+                          <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
+                            {!noPrazo && (
+                              <span style={{ color: C.textMuted, fontSize: 13 }}>
+                                Prazo de cancelamento encerrado em {limiteCancelamento(nota).toLocaleString("pt-BR")}. Procure seu contador.
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setModalEvento({ modo: "cce", id: nota.id, numero: nota.numero })}
+                              style={{ padding: "7px 14px", borderRadius: 8, border: `1px solid ${C.border}`, background: "transparent", color: C.white, fontSize: 14, fontWeight: 600, cursor: "pointer" }}
+                            >
+                              Carta de correção
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!noPrazo}
+                              onClick={() => setModalEvento({ modo: "cancelar", id: nota.id, numero: nota.numero })}
+                              style={{ padding: "7px 14px", borderRadius: 8, border: `1px solid ${C.red}`, background: "transparent", color: C.red, fontSize: 14, fontWeight: 600, cursor: noPrazo ? "pointer" : "not-allowed", opacity: noPrazo ? 1 : 0.4 }}
+                            >
+                              Cancelar NF-e
+                            </button>
+                          </div>
+                        );
+                      })(ev)}
+
+                      {avisoEvento?.id === ev.id && (
+                        <p style={{ color: C.green, fontSize: 14, margin: "0 0 10px", textAlign: "right" }}>{avisoEvento.texto}</p>
+                      )}
+
+                      {ev.eventos && ev.eventos.length > 0 && (
+                        <div style={{ marginBottom: 12 }}>
+                          <p style={{ color: C.textMuted, fontSize: 13, margin: "0 0 6px", fontWeight: 600 }}>Eventos da nota</p>
+                          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                            {ev.eventos.map((e) => (
+                              <div key={e.id} style={{ fontSize: 14, padding: "9px 10px", background: C.cardInner, borderRadius: 8 }}>
+                                <span style={{ color: e.tipo === "cancelamento" ? C.red : C.cyanText, fontWeight: 600 }}>
+                                  {e.tipo === "cancelamento" ? "Cancelamento" : `Carta de correção nº ${e.sequencia}`}
+                                </span>
+                                <span style={{ color: C.textMuted }}> · {new Date(e.criadoEm).toLocaleString("pt-BR")}{e.protocolo ? ` · Prot. ${e.protocolo}` : ""}</span>
+                                <p style={{ color: C.textSec, margin: "4px 0 0", wordBreak: "break-word" }}>{e.texto}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
 
                       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                         {ev.itens.map((it, i) => (
@@ -312,6 +402,20 @@ export default function HistoricoPage() {
 
       {vendaParaNota && itemDaVenda && (
         <ModalNFeMulti itensIniciais={[itemDaVenda]} vendaOrigem={vendaParaNota} onClose={() => setVendaParaNota(null)} />
+      )}
+
+      {modalEvento && (
+        <ModalEventoNota
+          modo={modalEvento.modo}
+          notaId={modalEvento.id}
+          numero={modalEvento.numero}
+          onClose={() => setModalEvento(null)}
+          onConcluido={async (texto) => {
+            setAvisoEvento({ id: modalEvento.id, texto });
+            setModalEvento(null);
+            await recarregarTudo();
+          }}
+        />
       )}
     </div>
   );
