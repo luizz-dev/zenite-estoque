@@ -6,7 +6,7 @@ import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, R
 import { Coins, Boxes, FileText, AlertTriangle, ArrowUp, ArrowDown, ExternalLink, Wallet, Info } from "lucide-react";
 import { C, LIMITE_ANUAL_MEI } from "@/lib/constants";
 import { brl, variacaoNumerica, ehVendaSemNota, variacoesComEstoqueBaixo, calcularLucroMes, ticketPorFormaPagamento, tendenciaOperacional } from "@/lib/utils";
-import { rotuloVariacao } from "@/lib/variacoes";
+import { rotuloVariacao } from "@/lib/estoque/variacoes";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { ProgressBar } from "@/components/ui/ProgressBar";

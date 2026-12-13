@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verificarSessao } from "@/lib/sessao-token";
+import { verificarSessao } from "@/lib/auth/sessao-token";
 
 function isRotaPublica(pathname: string) {
   return pathname === "/login" || pathname === "/cadastro" || pathname.startsWith("/cadastro/");

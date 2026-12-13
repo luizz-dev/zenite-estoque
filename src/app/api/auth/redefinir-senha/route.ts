@@ -2,10 +2,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { hashSenha } from "@/lib/auth";
+import { hashSenha } from "@/lib/auth/auth";
 import { consumirToken } from "@/lib/email/tokens";
-import { REGRAS, ipDaRequisicao, registrarTentativa, respostaBloqueada, segundosBloqueado } from "@/lib/limite";
-import { lerJson, primeiroErro, senhaNovaSchema, texto } from "@/lib/validacao";
+import { REGRAS, ipDaRequisicao, registrarTentativa, respostaBloqueada, segundosBloqueado } from "@/lib/auth/limite";
+import { lerJson, primeiroErro, senhaNovaSchema, texto } from "@/lib/auth/validacao";
 
 const schema = z.object({
   token: texto("Link inválido ou expirado. Peça um novo link.").min(10, "Link inválido ou expirado. Peça um novo link.").max(200, "Link inválido ou expirado. Peça um novo link."),

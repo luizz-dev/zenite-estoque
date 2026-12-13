@@ -12,9 +12,9 @@ import { BtnPrimary, BtnGhost } from "@/components/ui/Button";
 import { Topbar } from "@/components/layout/Topbar";
 import { useApp } from "@/context/AppContext";
 import { EditorVariacoes, linhaVazia, linhasParaEntrada, validarLinhas, type LinhaVariacao } from "@/components/estoque/EditorVariacoes";
-import { rotuloVariacao } from "@/lib/variacoes";
+import { rotuloVariacao } from "@/lib/estoque/variacoes";
 import { CampoNcm } from "@/components/estoque/CampoNcm";
-import { ncmValido, MSG_NCM_INVALIDO } from "@/lib/ncm";
+import { ncmValido, MSG_NCM_INVALIDO } from "@/lib/fiscal/ncm";
 
 const FORM_VAZIO = { nome: "", sku: "", categoria: "", unidade: "UN", quantidadeMinima: "8", precoCusto: "", precoVenda: "", fornecedor: "", ncm: "", descricao: "" };
 const STEPS = ["Identificação", "Precificação", "Detalhes", "Revisão"];

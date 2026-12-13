@@ -1,7 +1,7 @@
 // Destino: src/app/api/auth/verificar-email/enviar/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { obterUsuarioIdDaSessao } from "@/lib/auth";
+import { obterUsuarioIdDaSessao } from "@/lib/auth/auth";
 import { urlBase } from "@/lib/email/enviar";
 import { enviarEmailVerificacao } from "@/lib/email/verificacao";
 

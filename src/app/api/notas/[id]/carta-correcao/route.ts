@@ -1,6 +1,6 @@
 // Destino: src/app/api/notas/[id]/carta-correcao/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { obterUsuarioIdDaSessao } from "@/lib/auth";
+import { obterUsuarioIdDaSessao } from "@/lib/auth/auth";
 import { corrigirNota } from "@/lib/notas/eventos";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

@@ -11,7 +11,7 @@ import { BtnPrimary, BtnGhost, BtnIcon } from "@/components/ui/Button";
 import { Topbar } from "@/components/layout/Topbar";
 import { useApp } from "@/context/AppContext";
 import { ModalNFeMulti, type ItemInicialNfe } from "@/components/estoque/ModalNFeMulti";
-import { rotuloVariacao } from "@/lib/variacoes";
+import { rotuloVariacao } from "@/lib/estoque/variacoes";
 import { ModalEditProduto } from "@/components/estoque/ModalEditProduto";
 import { ModalExcluir } from "@/components/estoque/ModalExcluir";
 import { ModalMovimentacao } from "@/components/estoque/ModalMovimentacao";

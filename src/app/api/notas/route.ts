@@ -1,10 +1,10 @@
 // Destino: src/app/api/notas/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { obterUsuarioIdDaSessao } from "@/lib/auth";
+import { obterUsuarioIdDaSessao } from "@/lib/auth/auth";
 import { proximoNumeroNota, MOTIVO_VENDA } from "@/lib/utils";
-import { descreverVariacao, obterVariacao, sincronizarQuantidadeProduto } from "@/lib/estoque-server";
-import { avaliarInconsistenciaFiscal } from "@/lib/fiscal";
+import { descreverVariacao, obterVariacao, sincronizarQuantidadeProduto } from "@/lib/estoque/estoque-server";
+import { avaliarInconsistenciaFiscal } from "@/lib/fiscal/fiscal";
 import { brl } from "@/lib/utils";
 import type { NovaNotaPayload } from "@/lib/types";
 

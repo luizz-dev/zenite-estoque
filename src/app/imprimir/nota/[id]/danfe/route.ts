@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { obterUsuarioIdDaSessao } from "@/lib/auth";
+import { obterUsuarioIdDaSessao } from "@/lib/auth/auth";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const usuarioId = await obterUsuarioIdDaSessao();

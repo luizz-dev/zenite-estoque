@@ -3,7 +3,7 @@
 // Destino: src/lib/estoque-server.ts
 // ============================================================================
 import type { Prisma } from "@prisma/client";
-import { COR_UNICA, TAMANHO_UNICO, ordenarVariacoes, rotuloVariacao } from "@/lib/variacoes";
+import { COR_UNICA, TAMANHO_UNICO, ordenarVariacoes, rotuloVariacao } from "@/lib/estoque/variacoes";
 
 export type Tx = Prisma.TransactionClient;
 

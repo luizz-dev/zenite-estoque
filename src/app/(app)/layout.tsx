@@ -1,11 +1,11 @@
 // Destino: src/app/(app)/layout.tsx
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { obterUsuarioIdDaSessao } from "@/lib/auth";
+import { obterUsuarioIdDaSessao } from "@/lib/auth/auth";
 import { prisma } from "@/lib/db";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { StatusProvider, FaixaStatus } from "@/components/layout/StatusConexao";
-import { VERSAO_TERMOS } from "@/lib/termos";
+import { VERSAO_TERMOS } from "@/lib/legal/termos";
 import { FaixaEmail } from "@/components/layout/FaixaEmail";
 import { ConsultaPendentes } from "@/components/layout/ConsultaPendentes";
 import { C } from "@/lib/constants";

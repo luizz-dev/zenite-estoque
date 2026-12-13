@@ -8,8 +8,8 @@ import { getCfop, brl } from "@/lib/utils";
 import { Input, Select, FieldLabel } from "@/components/ui/Input";
 import { BtnPrimary, BtnGhost, BtnIcon } from "@/components/ui/Button";
 import { useApp } from "@/context/AppContext";
-import { nomeComVariacao, rotuloVariacao } from "@/lib/variacoes";
-import { mascararDoc, somenteDigitos } from "@/lib/documento";
+import { nomeComVariacao, rotuloVariacao } from "@/lib/estoque/variacoes";
+import { mascararDoc, somenteDigitos } from "@/lib/fiscal/documento";
 import { ContadorDigitos } from "@/components/ui/ContadorDigitos";
 import type { Produto, VariacaoProduto, Destinatario, EnderecoEntrega, Movimentacao } from "@/lib/types";
 

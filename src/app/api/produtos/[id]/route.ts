@@ -1,10 +1,10 @@
 // Destino: src/app/api/produtos/[id]/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { obterUsuarioIdDaSessao } from "@/lib/auth";
-import { gerarSkuVariacao, validarVariacoes } from "@/lib/variacoes";
-import { normalizarNcm, ncmValido, MSG_NCM_INVALIDO } from "@/lib/ncm";
-import { comVariacoesOrdenadas, garantirVariacoes, sincronizarQuantidadeProduto } from "@/lib/estoque-server";
+import { obterUsuarioIdDaSessao } from "@/lib/auth/auth";
+import { gerarSkuVariacao, validarVariacoes } from "@/lib/estoque/variacoes";
+import { normalizarNcm, ncmValido, MSG_NCM_INVALIDO } from "@/lib/fiscal/ncm";
+import { comVariacoesOrdenadas, garantirVariacoes, sincronizarQuantidadeProduto } from "@/lib/estoque/estoque-server";
 
 interface Params { params: Promise<{ id: string }> }
 

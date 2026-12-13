@@ -2,8 +2,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
-import { criarSessao } from "@/lib/auth";
-import { VERSAO_TERMOS } from "@/lib/termos";
+import { criarSessao } from "@/lib/auth/auth";
+import { VERSAO_TERMOS } from "@/lib/legal/termos";
 
 export async function GET(req: NextRequest) {
   const APP_URL = process.env.APP_URL?.replace(/\/$/, "") || req.nextUrl.origin;

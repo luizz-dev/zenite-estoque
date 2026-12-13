@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ArrowUpDown, Search, X, AlertTriangle } from "lucide-react";
 import { C, FORMAS_PAGAMENTO } from "@/lib/constants";
 import { brl, MOTIVO_VENDA } from "@/lib/utils";
-import { rotuloVariacao } from "@/lib/variacoes";
+import { rotuloVariacao } from "@/lib/estoque/variacoes";
 import { Input, Select, FieldLabel } from "@/components/ui/Input";
 import { BtnPrimary, BtnGhost, BtnIcon } from "@/components/ui/Button";
 import { useApp } from "@/context/AppContext";

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { obterUsuarioIdDaSessao } from "@/lib/auth";
-import { garantirAvisoDadosFiscais } from "@/lib/avisos";
+import { obterUsuarioIdDaSessao } from "@/lib/auth/auth";
+import { garantirAvisoDadosFiscais } from "@/lib/notificacoes/avisos";
 
 // GET /api/auth/me
 // Usado pelo AppProvider (client) para checar, ao carregar a página, se já

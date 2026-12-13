@@ -1,7 +1,7 @@
 // Destino: src/app/privacidade/page.tsx
 import Link from "next/link";
 import { PaginaLegal, H2, P, UL } from "@/components/legal/PaginaLegal";
-import { EMAIL_PRIVACIDADE } from "@/lib/termos";
+import { EMAIL_PRIVACIDADE } from "@/lib/legal/termos";
 
 export const metadata = { title: "Política de Privacidade — Zênite" };
 

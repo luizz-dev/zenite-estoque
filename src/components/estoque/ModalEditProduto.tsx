@@ -9,7 +9,7 @@ import { BtnPrimary, BtnGhost, BtnIcon } from "@/components/ui/Button";
 import { useApp } from "@/context/AppContext";
 import { EditorVariacoes, linhasParaEntrada, validarLinhas, type LinhaVariacao } from "@/components/estoque/EditorVariacoes";
 import { CampoNcm } from "@/components/estoque/CampoNcm";
-import { normalizarNcm, ncmValido, MSG_NCM_INVALIDO } from "@/lib/ncm";
+import { normalizarNcm, ncmValido, MSG_NCM_INVALIDO } from "@/lib/fiscal/ncm";
 import type { Produto } from "@/lib/types";
 
 export function ModalEditProduto({ produto, onClose }: { produto: Produto; onClose: () => void }) {

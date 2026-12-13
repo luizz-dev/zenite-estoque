@@ -1,6 +1,6 @@
 // Destino: src/app/api/notas/[id]/consultar/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { obterUsuarioIdDaSessao } from "@/lib/auth";
+import { obterUsuarioIdDaSessao } from "@/lib/auth/auth";
 import { consultarNota } from "@/lib/notas/consulta";
 
 // POST /api/notas/:id/consultar — consulta a situação de UMA nota pendente (botão manual).

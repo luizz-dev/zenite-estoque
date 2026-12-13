@@ -1,7 +1,7 @@
 // Destino: src/app/api/contas/[id]/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { obterUsuarioIdDaSessao } from "@/lib/auth";
+import { obterUsuarioIdDaSessao } from "@/lib/auth/auth";
 
 const ANTECEDENCIA_PADRAO = 7;
 const ANTECEDENCIA_MAXIMA = 60;

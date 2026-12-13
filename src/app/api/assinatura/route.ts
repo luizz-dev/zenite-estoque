@@ -1,7 +1,7 @@
 // Destino: src/app/api/assinatura/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { obterUsuarioIdDaSessao } from "@/lib/auth";
+import { obterUsuarioIdDaSessao } from "@/lib/auth/auth";
 import { PLANOS_ASSINATURA, PLANO_PADRAO, infoPlano } from "@/lib/constants";
 
 function calcularProximaCobranca(plano: string): Date {

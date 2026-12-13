@@ -1,8 +1,8 @@
 // Destino: src/app/api/auth/aceitar-termos/route.ts
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { obterUsuarioIdDaSessao } from "@/lib/auth";
-import { VERSAO_TERMOS } from "@/lib/termos";
+import { obterUsuarioIdDaSessao } from "@/lib/auth/auth";
+import { VERSAO_TERMOS } from "@/lib/legal/termos";
 
 // POST /api/auth/aceitar-termos — registra o aceite dos Termos e da Política (versão atual).
 // ignorarAssinatura: quem está com a assinatura cancelada também precisa conseguir aceitar.

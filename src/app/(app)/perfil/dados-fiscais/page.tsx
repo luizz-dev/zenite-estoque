@@ -10,7 +10,7 @@ import { Input, Select, FieldLabel } from "@/components/ui/Input";
 import { BtnPrimary, BtnGhost } from "@/components/ui/Button";
 import { Topbar } from "@/components/layout/Topbar";
 import { useApp } from "@/context/AppContext";
-import { mascararCnpj, mascararCep, somenteDigitos } from "@/lib/documento";
+import { mascararCnpj, mascararCep, somenteDigitos } from "@/lib/fiscal/documento";
 import { ContadorDigitos } from "@/components/ui/ContadorDigitos";
 
 const REGIMES_TRIBUTARIOS = ["MEI — Simples Nacional", "Simples Nacional — ME", "Lucro Presumido", "Lucro Real"];
