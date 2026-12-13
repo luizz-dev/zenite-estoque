@@ -115,10 +115,24 @@ export interface NotaFiscal {
   motivoRejeicao?: string | null;
   chaveAcesso?: string | null;
   protocolo?: string | null;
-  xmlAutorizado?: string | null;
+   xmlAutorizado?: string | null;
+  temDanfe?: boolean;
+  autorizadaEm?: string | null;
   emitidaEm: string;
   itens: ItemNotaFiscal[];
-  temDanfe?: boolean;
+  eventos?: EventoNota[];
+}
+
+
+export type TipoEventoNota = "cancelamento" | "cce";
+
+export interface EventoNota {
+  id: string;
+  tipo: TipoEventoNota;
+  sequencia: number;
+  texto: string;
+  protocolo?: string | null;
+  criadoEm: string;
 }
 
 // Payload enviado pelo front ao endpoint POST /api/notas

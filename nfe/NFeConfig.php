@@ -1,20 +1,20 @@
 <?php
 /**
  * Gerenciador de Configuração de NFe
- * 
+ *
  * PROPÓSITO: Centralizar toda configuração de NFe em um único lugar
- * para permitir múltiplos ambientes (homologação, produção) sem 
+ * para permitir múltiplos ambientes (homologação, produção) sem
  * alterar o código da aplicação.
- * 
+ *
  * PRINCÍPIO: Separar CONFIGURAÇÃO do CÓDIGO
- * 
+ *
  * USO:
- * 
+ *
  *   $config = new NFeConfig();
  *   $ambiente = $config->getEnvironment();  // 'homologacao' ou 'producao'
  *   $url = $config->getServiceUrl();        // URL do web service
  *   $cert = $config->getCertificatePath();  // Caminho do certificado
- * 
+ *
  */
 
 class NFeConfig
@@ -24,10 +24,10 @@ class NFeConfig
 
     /**
      * Carrega configuração baseado no arquivo .env
-     * 
-     * PRECEDÊNCIA:
-     * 1. Variável de ambiente NFE_ENVIRONMENT 
-     * 2. Arquivo .env.local / .env
+     *
+     * PRECEDÊNCIA (de quem manda mais para quem manda menos):
+     * 1. Variáveis de ambiente do sistema/terminal (ex.: $env:NFE_CERTIFICATE_PATH no PowerShell)
+     * 2. Arquivo .env.{ambiente} / .env.local / .env na raiz do projeto
      * 3. Padrão: 'homologacao'
      */
     public function __construct()
@@ -36,37 +36,32 @@ class NFeConfig
         $this->loadSettings();
     }
 
+    /** Pasta raiz do projeto (a que contém a pasta nfe/ e o arquivo .env). */
+    private function projectRoot(): string
+    {
+        return dirname(__DIR__);
+    }
+
     /**
-     * Detecta qual ambiente usar
-     * 
-     * EXPLICAÇÃO:
-     * - Procura primeiro em variáveis de ambiente do PHP/Sistema
-     * - Se não encontrar, carrega do arquivo .env
-     * - Se continuar não encontrando, usa homologação como padrão
+     * Detecta qual ambiente usar.
+     *
+     * O arquivo .env é SEMPRE lido (antes só era lido quando NFE_ENVIRONMENT não existia no sistema,
+     * e por isso o certificado "sumia" ao trocar de PC ou de terminal).
      */
     private function loadEnvironment(): void
     {
-        // 1. Tenta variável de ambiente do sistema
-        $env = getenv('NFE_ENVIRONMENT');
-        
-        if ($env === false) {
-            // 2. Tenta ler do .env local
-            $envFile = $this->getEnvFilePath();
-            if (file_exists($envFile)) {
-                $this->loadEnvFile($envFile);
-                $env = getenv('NFE_ENVIRONMENT') ?: 'homologacao';
-            } else {
-                // 3. Padrão seguro: homologação
-                $env = 'homologacao';
-            }
+        $envFile = $this->getEnvFilePath();
+        if (file_exists($envFile)) {
+            $this->loadEnvFile($envFile);
         }
 
-        $this->environment = $env;
+        $env = getenv('NFE_ENVIRONMENT');
+        $this->environment = ($env !== false && $env !== '') ? $env : 'homologacao';
     }
 
     /**
      * Determina qual arquivo .env usar
-     * 
+     *
      * ORDEM DE BUSCA:
      * 1. .env.{environment} (ex: .env.homologacao)
      * 2. .env.local
@@ -75,7 +70,7 @@ class NFeConfig
     private function getEnvFilePath(): string
     {
         // Os arquivos .env continuam na raiz do projeto.
-        $baseDir = dirname(__DIR__);
+        $baseDir = $this->projectRoot();
         $environment = getenv('NFE_ENVIRONMENT') ?: 'homologacao';
 
         // Tenta arquivo específico do ambiente
@@ -96,17 +91,17 @@ class NFeConfig
 
     /**
      * Carrega variáveis do arquivo .env
-     * 
+     *
      * FORMATO ESPERADO:
-     * 
+     *
      *   NFE_ENVIRONMENT=homologacao
-     *   NFE_SERVICE_URL=https://homolog.nfe.fazenda.gov.br/webservices/NFeAutorizacao4/NFeAutorizacao4.asmx
-     *   NFE_CERTIFICATE_PATH=/path/to/certificate.pfx
+     *   NFE_CERTIFICATE_PATH=nfe/storage/certificados-teste/certificado_teste_a1.pfx
      *   NFE_CERTIFICATE_PASSWORD=suaSenha123
      *   NFE_CNPJ=34.028.316/0001-02
      *   NFE_TIMEOUT=30
-     * 
-     * OBS: Linhas com # no início são comentários
+     *
+     * OBS: Linhas com # no início são comentários.
+     * Variáveis que já existem no sistema/terminal NÃO são sobrescritas pelo arquivo.
      */
     private function loadEnvFile(string $filePath): void
     {
@@ -115,30 +110,36 @@ class NFeConfig
         }
 
         $lines = file($filePath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if ($lines === false) {
+            return;
+        }
 
         foreach ($lines as $line) {
-            // Ignora comentários
-            if (str_starts_with(trim($line), '#')) {
+            $line = trim($line);
+            // Ignora comentários e linhas sem "="
+            if ($line === '' || str_starts_with($line, '#') || !str_contains($line, '=')) {
                 continue;
             }
 
-            // Parse: KEY=VALUE
-            if (str_contains($line, '=')) {
-                [$key, $value] = explode('=', $line, 2);
-                $key = trim($key);
-                $value = trim(trim($value), '\'"');
-
-                putenv("{$key}={$value}");
-                $_ENV[$key] = $value;
+            [$key, $value] = explode('=', $line, 2);
+            $key = trim($key);
+            if (str_starts_with($key, 'export ')) {
+                $key = trim(substr($key, 7));
             }
+            $value = trim(trim($value), '\'"');
+
+            // O que já veio do sistema/terminal tem prioridade sobre o arquivo.
+            if ($key === '' || getenv($key) !== false) {
+                continue;
+            }
+
+            putenv("{$key}={$value}");
+            $_ENV[$key] = $value;
         }
     }
 
     /**
      * Carrega todas as configurações de NFe
-     * 
-     * Centraliza as URLs, caminhos e dados necessários
-     * para comunicação com servidores da Receita Federal
      */
     private function loadSettings(): void
     {
@@ -152,12 +153,10 @@ class NFeConfig
 
     /**
      * Configurações para HOMOLOGAÇÃO (testes)
-     * 
-     * CARACTERÍSTICAS:
+     *
      * - Conecta aos servidores de TESTE da Receita Federal
      * - Notas com série 900+ são reconhecidas como teste
      * - Aceita certificado de teste
-     * - É seguro fazer testes aqui sem emitir notas reais
      */
     private function getStagingSettings(): array
     {
@@ -165,7 +164,7 @@ class NFeConfig
             'environment' => 'homologacao',
             'name' => 'Homologação (Testes)',
             'description' => 'Ambiente de teste - Notas aqui NÃO têm valor fiscal',
-            
+
             // URLs dos web services da Receita Federal
             'service_urls' => [
                 'authorization' => 'https://homolog.nfe.fazenda.gov.br/webservices/NFeAutorizacao4/NFeAutorizacao4.asmx',
@@ -194,15 +193,9 @@ class NFeConfig
 
     /**
      * Configurações para PRODUÇÃO (real)
-     * 
-     * ⚠️ ATENÇÃO: TUDO AQUI É REAL
-     * 
-     * CARACTERÍSTICAS:
-     * - Conecta aos servidores REAIS da Receita Federal
-     * - Notas emitidas aqui têm VALOR FISCAL
-     * - Exigem certificado A1 com dados reais
-     * - Qualquer erro aqui pode resultar em problemas legais
-     * - Erros de comunicação devem ser reportados ao cliente
+     *
+     * ⚠️ ATENÇÃO: TUDO AQUI É REAL — notas emitidas aqui TÊM valor fiscal e
+     * exigem certificado A1 com dados reais.
      */
     private function getProductionSettings(): array
     {
@@ -210,7 +203,7 @@ class NFeConfig
             'environment' => 'producao',
             'name' => 'Produção',
             'description' => 'Ambiente REAL - Notas aqui TÊM valor fiscal',
-            
+
             // URLs dos web services da Receita Federal
             'service_urls' => [
                 'authorization' => 'https://nfe.fazenda.gov.br/webservices/NFeAutorizacao4/NFeAutorizacao4.asmx',
@@ -233,7 +226,7 @@ class NFeConfig
 
     /**
      * Retorna o ambiente atual
-     * 
+     *
      * @return string 'homologacao' ou 'producao'
      */
     public function getEnvironment(): string
@@ -243,8 +236,6 @@ class NFeConfig
 
     /**
      * Retorna toda a configuração
-     * 
-     * @return array Dicionário com todas as settings
      */
     public function getSettings(): array
     {
@@ -252,10 +243,7 @@ class NFeConfig
     }
 
     /**
-     * Retorna a descrição do ambiente
-     * Útil para logs e mensagens ao usuário
-     * 
-     * @return string Ex: "Homologação (Testes)" ou "Produção"
+     * Retorna a descrição do ambiente (útil para logs e mensagens ao usuário)
      */
     public function getEnvironmentName(): string
     {
@@ -264,8 +252,6 @@ class NFeConfig
 
     /**
      * Retorna descrição de aviso do ambiente
-     * 
-     * @return string Mensagem de alerta apropriada
      */
     public function getEnvironmentWarning(): string
     {
@@ -274,12 +260,8 @@ class NFeConfig
 
     /**
      * Obter URL de um serviço específico
-     * 
-     * EXEMPLO:
-     *   $url = $config->getServiceUrl('authorization');
-     * 
-     * @param string $service Qual serviço: authorization, status, cancellation, etc
-     * @return string URL completa do web service
+     *
+     * EXEMPLO: $url = $config->getServiceUrl('authorization');
      */
     public function getServiceUrl(string $service = 'authorization'): string
     {
@@ -288,28 +270,53 @@ class NFeConfig
 
     /**
      * Obter caminho do certificado digital
-     * 
-     * PRECEDÊNCIA:
-     * 1. Variável de ambiente NFE_CERTIFICATE_PATH
-     * 2. Variável no .env
-     * 3. Retorna vazio (o código deve tratar erro)
-     * 
-     * @return string Caminho absoluto para arquivo .pfx
+     *
+     * O valor de NFE_CERTIFICATE_PATH pode ser:
+     *  - RELATIVO à raiz do projeto (recomendado): nfe/storage/certificados-teste/certificado_teste_a1.pfx
+     *  - absoluto (C:\...\arquivo.pfx ou /srv/.../arquivo.pfx)
+     *
+     * Se o caminho informado não existir nesta máquina (ex.: .env copiado de outro PC com
+     * "C:\Users\Fulano\..."), tenta achar o MESMO NOME DE ARQUIVO nas pastas padrão do projeto
+     * (nfe/storage/certificados-teste e nfe/storage/certificados).
+     *
+     * Se nada for encontrado, devolve o valor original (para a mensagem de erro mostrar o que foi configurado).
+     *
+     * @return string Caminho do arquivo .pfx ('' se não configurado)
      */
     public function getCertificatePath(): string
     {
-        return getenv('NFE_CERTIFICATE_PATH') ?: '';
+        $configurado = trim((string) (getenv('NFE_CERTIFICATE_PATH') ?: ''));
+        if ($configurado === '') {
+            return '';
+        }
+
+        $root = $this->projectRoot();
+        $normalizado = str_replace('\\', '/', $configurado);
+        $candidatos = [$configurado];
+
+        $ehAbsoluto = (bool) preg_match('#^([A-Za-z]:/|/)#', $normalizado);
+        if (!$ehAbsoluto) {
+            $candidatos[] = $root . '/' . ltrim($normalizado, './');
+        }
+
+        $nomeArquivo = basename($normalizado);
+        foreach (['nfe/storage/certificados-teste', 'nfe/storage/certificados', 'nfe/storage'] as $pasta) {
+            $candidatos[] = "{$root}/{$pasta}/{$nomeArquivo}";
+        }
+
+        foreach ($candidatos as $candidato) {
+            if (is_file($candidato)) {
+                return $candidato;
+            }
+        }
+        return $configurado;
     }
 
     /**
      * Obter senha do certificado
-     * 
-     * ⚠️ SEGURANÇA: 
-     * - NUNCA coloque a senha em código
-     * - Use variáveis de ambiente
-     * - Em produção, use um gerenciador de secrets (Vault, AWS Secrets, etc.)
-     * 
-     * @return string Senha do certificado
+     *
+     * ⚠️ SEGURANÇA: nunca coloque a senha em código; use o .env (fora do Git) ou
+     * um gerenciador de secrets em produção.
      */
     public function getCertificatePassword(): string
     {
@@ -318,8 +325,6 @@ class NFeConfig
 
     /**
      * Obter CNPJ a usar para emissão
-     * 
-     * @return string CNPJ formatado ou não
      */
     public function getCnpj(): string
     {
@@ -327,15 +332,13 @@ class NFeConfig
             // Em testes, pode usar CNPJ de teste
             return getenv('NFE_CNPJ') ?: $this->settings['test_cnpj'];
         }
-        
+
         // Em produção, DEVE ser o CNPJ real
         return getenv('NFE_CNPJ') ?: '';
     }
 
     /**
-     * Obter código de ambiente (IBGE)
-     * 
-     * @return int 1 = Produção, 2 = Homologação
+     * Obter código de ambiente (IBGE): 1 = Produção, 2 = Homologação
      */
     public function getAmbientCode(): int
     {
@@ -343,9 +346,7 @@ class NFeConfig
     }
 
     /**
-     * Obter timeout de conexão
-     * 
-     * @return int Tempo em segundos
+     * Obter timeout de conexão (segundos)
      */
     public function getTimeout(): int
     {
@@ -353,9 +354,7 @@ class NFeConfig
     }
 
     /**
-     * Verificar se está em modo de testes
-     * 
-     * @return bool true se homologação, false se produção
+     * true se homologação
      */
     public function isStaging(): bool
     {
@@ -363,9 +362,7 @@ class NFeConfig
     }
 
     /**
-     * Verificar se está em modo de produção
-     * 
-     * @return bool true se produção, false se homologação
+     * true se produção
      */
     public function isProduction(): bool
     {
@@ -373,10 +370,8 @@ class NFeConfig
     }
 
     /**
-     * Validação de configuração
-     * 
-     * Verifica se os dados necessários foram preenchidos
-     * 
+     * Validação de configuração: verifica se os dados necessários foram preenchidos
+     *
      * @return array ['valid' => bool, 'errors' => array]
      */
     public function validate(): array
@@ -414,12 +409,7 @@ class NFeConfig
     }
 
     /**
-     * Exibir configuração atual (para debug)
-     * 
-     * CUIDADO: Não exibe senhas, mas exibe caminhos
-     * Use apenas em logs seguros e desenvolvimento
-     * 
-     * @return array Configuração filtrada
+     * Exibir configuração atual (para debug). Não exibe a senha do certificado.
      */
     public function toArray(): array
     {

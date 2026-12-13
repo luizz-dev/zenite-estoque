@@ -14,7 +14,7 @@ export async function GET() {
 
   const notas = await prisma.notaFiscal.findMany({
     where: { usuarioId },
-    include: { itens: true },
+    include: { itens: true, eventos: { orderBy: [{ criadoEm: "asc" }] } },
     orderBy: { emitidaEm: "desc" },
   });
   // xmlAssinado é interno (usado só na consulta de notas pendentes): não vai para o navegador.
@@ -216,6 +216,7 @@ export async function POST(req: NextRequest) {
           chaveAcesso: fiscal.chaveAcesso || null,
           protocolo: fiscal.protocolo || null,
           xmlAutorizado: fiscal.xmlAutorizado || null,
+          autorizadaEm: statusFiscal === "autorizada" ? new Date() : null,
           // Pendente: guarda o XML assinado e a venda de origem para resolver na consulta.
           xmlAssinado: statusFiscal === "pendente" ? (fiscal.xmlAssinado || null) : null,
           movimentacaoOrigemId: venda?.id ?? null,

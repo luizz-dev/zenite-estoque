@@ -39,6 +39,7 @@ model Usuario {
   variacoes     VariacaoProduto[]
   avisoFiscal   AvisoFiscal?
   tokensEmail   TokenEmail[]
+  eventosNota   EventoNota[]
 
   @@map("usuarios")
 }
@@ -118,6 +119,8 @@ model NotaFiscal {
   protocolo        String?
   xmlAutorizado    String?  @db.Text
   emitidaEm        DateTime @default(now())
+  // Quando a SEFAZ autorizou (vale para notas autorizadas depois, pela consulta). Base do prazo de cancelamento (24h).
+  autorizadaEm     DateTime?
   // XML assinado guardado SÓ enquanto a nota está pendente (necessário para montar o XML autorizado na consulta)
   xmlAssinado      String?  @db.Text
   // Venda (movimentação) que originou a nota; usada para vincular a venda quando a nota pendente for autorizada
@@ -128,6 +131,7 @@ model NotaFiscal {
 
   itens         ItemNotaFiscal[]
   movimentacoes Movimentacao[] // vendas (baixa) que originaram esta nota
+  eventos       EventoNota[]   // cancelamento e cartas de correção registrados na SEFAZ
 
   usuarioId String
   usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
@@ -137,6 +141,27 @@ model NotaFiscal {
   @@unique([usuarioId, numero])
   @@index([usuarioId])
   @@map("notas_fiscais")
+}
+
+// Eventos fiscais registrados na SEFAZ para uma NF-e: cancelamento (1 por nota) e
+// cartas de correção (CC-e, até 20 por nota). Só guarda eventos que a SEFAZ aceitou.
+model EventoNota {
+  id        String   @id @default(cuid())
+  tipo      String   // "cancelamento" | "cce"
+  sequencia Int      @default(1)
+  texto     String   @db.Text // justificativa do cancelamento ou texto da correção
+  protocolo String?
+  criadoEm  DateTime @default(now())
+
+  notaId String
+  nota   NotaFiscal @relation(fields: [notaId], references: [id], onDelete: Cascade)
+
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@unique([notaId, tipo, sequencia])
+  @@index([usuarioId])
+  @@map("eventos_nota")
 }
 
 model ContaFixa {
@@ -303,4 +328,14 @@ model TokenEmail {
 
   @@index([usuarioId, tipo])
   @@map("tokens_email")
+}
+
+model LimiteTentativa {
+  chave        String    @id
+  contagem     Int       @default(0)
+  janelaInicio DateTime  @default(now())
+  bloqueadoAte DateTime?
+  atualizadoEm DateTime  @updatedAt
+
+  @@map("limites_tentativa")
 }
