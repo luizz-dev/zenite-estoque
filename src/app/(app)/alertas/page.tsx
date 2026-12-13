@@ -11,7 +11,7 @@ import { Topbar } from "@/components/layout/Topbar";
 import { useApp } from "@/context/AppContext";
 import { PageLoading } from "@/components/ui/Loading";
 import type { TipoNotificacao } from "@/lib/types";
-import { TITULO_AVISO_DADOS_FISCAIS, ROTA_DADOS_FISCAIS } from "@/lib/notificacoes";
+import { TITULO_AVISO_DADOS_FISCAIS, ROTA_DADOS_FISCAIS } from "@/lib/notificacoes/notificacoes";
 
 const TIPO_INFO: Record<TipoNotificacao, { label: string; tone: "amber" | "cyan" | "purple" | "green" }> = {
   estoque: { label: "Estoque", tone: "amber" },

@@ -8,7 +8,7 @@
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
-import { assinarSessao, verificarSessao } from "@/lib/sessao-token";
+import { assinarSessao, verificarSessao } from "@/lib/auth/sessao-token";
 
 export const COOKIE_NAME = "zenite_session";
 const DURACAO_SESSAO_SEG = 60 * 60 * 24 * 30; // 30 dias

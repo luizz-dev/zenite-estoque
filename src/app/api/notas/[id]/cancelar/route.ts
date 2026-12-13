@@ -1,6 +1,6 @@
 // Destino: src/app/api/notas/[id]/cancelar/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { obterUsuarioIdDaSessao } from "@/lib/auth";
+import { obterUsuarioIdDaSessao } from "@/lib/auth/auth";
 import { cancelarNota } from "@/lib/notas/eventos";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

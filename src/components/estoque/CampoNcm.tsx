@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, AlertTriangle, Loader2, WifiOff, Info } from "lucide-react";
 import { C } from "@/lib/constants";
 import { Input } from "@/components/ui/Input";
-import { NCM_TAMANHO, normalizarNcm } from "@/lib/ncm";
+import { NCM_TAMANHO, normalizarNcm } from "@/lib/fiscal/ncm";
 
 type Consulta =
   | { status: "ok"; codigo: string; descricao: string; grupo: string | null; capitulo: string | null }

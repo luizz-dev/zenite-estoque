@@ -2,8 +2,8 @@
 // Cancelamento de NF-e e Carta de Correção (CC-e): fala com o emissor (SEFAZ) e, se a SEFAZ
 // registrar o evento, atualiza a nota, o estoque, a venda de origem e o histórico. Só no servidor.
 import { prisma } from "@/lib/db";
-import { sincronizarQuantidadeProduto } from "@/lib/estoque-server";
-import { avaliarInconsistenciaFiscal } from "@/lib/fiscal";
+import { sincronizarQuantidadeProduto } from "@/lib/estoque/estoque-server";
+import { avaliarInconsistenciaFiscal } from "@/lib/fiscal/fiscal";
 import {
   CCE_MAX, CCE_MAX_POR_NOTA, CCE_MIN, JUSTIFICATIVA_MAX, JUSTIFICATIVA_MIN, PRAZO_CANCELAMENTO_HORAS,
   dentroDoPrazoDeCancelamento, normalizarTexto,

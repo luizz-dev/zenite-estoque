@@ -2,13 +2,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { hashSenha, criarSessao } from "@/lib/auth";
+import { hashSenha, criarSessao } from "@/lib/auth/auth";
 import { PLANOS_ASSINATURA } from "@/lib/constants";
 import { urlBase } from "@/lib/email/enviar";
 import { enviarEmailVerificacao } from "@/lib/email/verificacao";
-import { VERSAO_TERMOS } from "@/lib/termos";
-import { REGRAS, ipDaRequisicao, registrarTentativa, respostaBloqueada, segundosBloqueado } from "@/lib/limite";
-import { comDigitos, emailSchema, lerJson, primeiroErro, senhaNovaSchema, texto } from "@/lib/validacao";
+import { VERSAO_TERMOS } from "@/lib/legal/termos";
+import { REGRAS, ipDaRequisicao, registrarTentativa, respostaBloqueada, segundosBloqueado } from "@/lib/auth/limite";
+import { comDigitos, emailSchema, lerJson, primeiroErro, senhaNovaSchema, texto } from "@/lib/auth/validacao";
 
 function calcularProximaCobranca(plano: string): Date {
   const d = new Date();

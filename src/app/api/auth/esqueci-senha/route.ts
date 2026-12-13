@@ -4,8 +4,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { criarToken } from "@/lib/email/tokens";
 import { enviarEmail, modeloEmail, logLinkDev, urlBase } from "@/lib/email/enviar";
-import { REGRAS, ipDaRequisicao, registrarTentativa, respostaBloqueada, segundosBloqueado } from "@/lib/limite";
-import { emailSchema, lerJson, primeiroErro } from "@/lib/validacao";
+import { REGRAS, ipDaRequisicao, registrarTentativa, respostaBloqueada, segundosBloqueado } from "@/lib/auth/limite";
+import { emailSchema, lerJson, primeiroErro } from "@/lib/auth/validacao";
 
 // POST /api/auth/esqueci-senha   Body: { email }
 // A resposta é SEMPRE a mesma, exista a conta ou não — assim ninguém descobre quem tem cadastro.

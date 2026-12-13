@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { C } from "@/lib/constants";
-import { DATA_TERMOS } from "@/lib/termos";
+import { DATA_TERMOS } from "@/lib/legal/termos";
 
 export function PaginaLegal({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (

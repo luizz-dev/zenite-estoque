@@ -6,7 +6,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Produto, VariacaoEntrada, NotaFiscal, Notificacao, Movimentacao, Empresa, Usuario, NovaNotaPayload, ContaFixa, Assinatura, PlanoAssinatura } from "@/lib/types";
 import { alertasVencimentoContas, type AlertaVencimento } from "@/lib/utils";
-import { TITULO_AVISO_DADOS_FISCAIS } from "@/lib/notificacoes";
+import { TITULO_AVISO_DADOS_FISCAIS } from "@/lib/notificacoes/notificacoes";
 
 interface AppContextValue {
   carregando: boolean;

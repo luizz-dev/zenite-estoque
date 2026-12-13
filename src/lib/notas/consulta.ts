@@ -5,8 +5,8 @@
 //  - ainda pendente / emissor fora do ar: nada muda e a nota segue pendente.
 // Só roda no servidor.
 import { prisma } from "@/lib/db";
-import { sincronizarQuantidadeProduto } from "@/lib/estoque-server";
-import { avaliarInconsistenciaFiscal } from "@/lib/fiscal";
+import { sincronizarQuantidadeProduto } from "@/lib/estoque/estoque-server";
+import { avaliarInconsistenciaFiscal } from "@/lib/fiscal/fiscal";
 import { brl } from "@/lib/utils";
 
 export type ResultadoConsulta = {

@@ -1,6 +1,6 @@
 // Somente servidor (usa o banco). Não importe este arquivo em componentes de tela.
 import { prisma } from "@/lib/db";
-import { TITULO_AVISO_DADOS_FISCAIS, DESCRICAO_AVISO_DADOS_FISCAIS } from "@/lib/notificacoes";
+import { TITULO_AVISO_DADOS_FISCAIS, DESCRICAO_AVISO_DADOS_FISCAIS } from "@/lib/notificacoes/notificacoes";
 
 // Garante que o usuário que ainda não configurou os dados fiscais tenha UM aviso na
 // Central de Alertas. Não repete: se o aviso já existe (lido ou não), não cria outro.

@@ -3,9 +3,9 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { verificarSenha, criarSessao } from "@/lib/auth";
-import { REGRAS, ipDaRequisicao, limparTentativas, registrarTentativa, respostaBloqueada, segundosBloqueado } from "@/lib/limite";
-import { emailSchema, lerJson, primeiroErro, texto } from "@/lib/validacao";
+import { verificarSenha, criarSessao } from "@/lib/auth/auth";
+import { REGRAS, ipDaRequisicao, limparTentativas, registrarTentativa, respostaBloqueada, segundosBloqueado } from "@/lib/auth/limite";
+import { emailSchema, lerJson, primeiroErro, texto } from "@/lib/auth/validacao";
 
 const schema = z.object({
   email: emailSchema,

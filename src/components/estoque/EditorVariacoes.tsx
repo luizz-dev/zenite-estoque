@@ -7,7 +7,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { C } from "@/lib/constants";
 import { Input, Select } from "@/components/ui/Input";
 import { BtnGhost, BtnIcon } from "@/components/ui/Button";
-import { COR_UNICA, TAMANHOS, TAMANHO_UNICO } from "@/lib/variacoes";
+import { COR_UNICA, TAMANHOS, TAMANHO_UNICO } from "@/lib/estoque/variacoes";
 import type { VariacaoEntrada } from "@/lib/types";
 
 // Quantidade fica como texto enquanto o usuário digita (permite campo vazio).

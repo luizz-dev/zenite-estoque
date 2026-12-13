@@ -1,7 +1,7 @@
 // Destino: src/app/api/empresa/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { obterUsuarioIdDaSessao } from "@/lib/auth";
+import { obterUsuarioIdDaSessao } from "@/lib/auth/auth";
 
 export async function GET() {
   const usuarioId = await obterUsuarioIdDaSessao();

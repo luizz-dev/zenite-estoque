@@ -1,6 +1,6 @@
 // Destino: src/app/api/ncm/[codigo]/route.ts  (crie as pastas ncm e [codigo])
 import { NextResponse } from "next/server";
-import { obterUsuarioIdDaSessao } from "@/lib/auth";
+import { obterUsuarioIdDaSessao } from "@/lib/auth/auth";
 
 export const dynamic = "force-dynamic";
 

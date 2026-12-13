@@ -3,7 +3,7 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { PLANOS_ASSINATURA } from "../src/lib/constants";
-import { gerarSkuVariacao } from "../src/lib/variacoes";
+import { gerarSkuVariacao } from "../src/lib/estoque/variacoes";
 
 const prisma = new PrismaClient();
 

@@ -1,7 +1,7 @@
 // Destino: src/app/api/notas/consultar-pendentes/route.ts
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { obterUsuarioIdDaSessao } from "@/lib/auth";
+import { obterUsuarioIdDaSessao } from "@/lib/auth/auth";
 import { consultarNota } from "@/lib/notas/consulta";
 
 // POST /api/notas/consultar-pendentes — consulta as notas pendentes do usuário (rotina automática do app).

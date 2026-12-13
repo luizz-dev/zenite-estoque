@@ -9,7 +9,7 @@
 // mês, um novo aviso pode ser dado.
 // ============================================================================
 import { MOTIVO_VENDA } from "@/lib/utils";
-import type { Tx } from "@/lib/estoque-server";
+import type { Tx } from "@/lib/estoque/estoque-server";
 
 export async function avaliarInconsistenciaFiscal(tx: Tx, usuarioId: string) {
   const agora = new Date();

@@ -1,7 +1,7 @@
 // Destino: src/app/api/status-nfe/route.ts
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { obterUsuarioIdDaSessao } from "@/lib/auth";
+import { obterUsuarioIdDaSessao } from "@/lib/auth/auth";
 
 export const dynamic = "force-dynamic";
 

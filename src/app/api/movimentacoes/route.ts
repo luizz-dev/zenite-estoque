@@ -1,12 +1,12 @@
 // Destino: src/app/api/movimentacoes/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { obterUsuarioIdDaSessao } from "@/lib/auth";
+import { obterUsuarioIdDaSessao } from "@/lib/auth/auth";
 import { MOTIVO_VENDA } from "@/lib/utils";
 import { FORMAS_PAGAMENTO } from "@/lib/constants";
-import { nomeComVariacao } from "@/lib/variacoes";
-import { descreverVariacao, obterVariacao, sincronizarQuantidadeProduto } from "@/lib/estoque-server";
-import { avaliarInconsistenciaFiscal } from "@/lib/fiscal";
+import { nomeComVariacao } from "@/lib/estoque/variacoes";
+import { descreverVariacao, obterVariacao, sincronizarQuantidadeProduto } from "@/lib/estoque/estoque-server";
+import { avaliarInconsistenciaFiscal } from "@/lib/fiscal/fiscal";
 
 export async function GET() {
   const usuarioId = await obterUsuarioIdDaSessao();

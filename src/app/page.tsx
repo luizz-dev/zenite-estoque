@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { obterUsuarioIdDaSessao } from "@/lib/auth";
+import { obterUsuarioIdDaSessao } from "@/lib/auth/auth";
 
 export default async function RootPage() {
   // ignorarAssinatura: quem cancelou também vai para /dashboard; o layout do app
