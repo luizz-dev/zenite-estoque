@@ -3,13 +3,11 @@
 // Destino: src/components/notas/ModalEventoNota.tsx
 // Modal para cancelar uma NF-e ou enviar uma Carta de Correção (CC-e).
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import { AlertTriangle } from "lucide-react";
 import { C } from "@/lib/constants";
 import { BtnPrimary, BtnGhost } from "@/components/ui/Button";
+import { ModalCentralizado } from "@/components/ui/ModalCentralizado";
 import { CCE_MAX, CCE_MIN, JUSTIFICATIVA_MAX, JUSTIFICATIVA_MIN, normalizarTexto } from "@/lib/notas/regras";
-
-const LARGURA_SIDEBAR = 280;
 
 type Props = {
   modo: "cancelar" | "cce";
@@ -49,15 +47,9 @@ export function ModalEventoNota({ modo, notaId, numero, onClose, onConcluido }: 
     }
   };
 
-  return createPortal(
-    <div
-      style={{ position: "fixed", top: 0, right: 0, bottom: 0, left: LARGURA_SIDEBAR, background: "rgba(5,10,20,0.65)", backdropFilter: "blur(3px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 60, padding: 16 }}
-      onClick={enviando ? undefined : onClose}
-    >
-      <div
-        style={{ width: "100%", maxWidth: 520, maxHeight: "calc(100vh - 32px)", overflowY: "auto", background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 24 }}
-        onClick={(e) => e.stopPropagation()}
-      >
+  return (
+    <ModalCentralizado onClose={onClose} maxWidth={520} protegido={enviando}>
+      <div style={{ width: "100%", background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 24 }}>
         <h3 style={{ color: C.white, fontSize: 20, fontWeight: 700, margin: "0 0 6px" }}>
           {cancelar ? `Cancelar NF-e #${String(numero).padStart(5, "0")}` : `Carta de correção — NF-e #${String(numero).padStart(5, "0")}`}
         </h3>
@@ -95,7 +87,6 @@ export function ModalEventoNota({ modo, notaId, numero, onClose, onConcluido }: 
           </BtnPrimary>
         </div>
       </div>
-    </div>,
-    document.body
+    </ModalCentralizado>
   );
 }

@@ -6,6 +6,7 @@ import { C } from "@/lib/constants";
 import { BtnGhost } from "@/components/ui/Button";
 import { useApp } from "@/context/AppContext";
 import type { Produto } from "@/lib/types";
+import { ModalCentralizado } from "@/components/ui/ModalCentralizado";
 
 export function ModalExcluir({ produto, onClose }: { produto: Produto; onClose: () => void }) {
   const { excluirProduto, arquivarProduto, notas } = useApp();
@@ -29,8 +30,8 @@ export function ModalExcluir({ produto, onClose }: { produto: Produto; onClose: 
   };
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.65)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, padding: 20 }}>
-      <div style={{ background: C.sidebar, border: `1px solid ${C.border}`, borderRadius: 20, width: "100%", maxWidth: 380, overflow: "hidden" }}>
+    <ModalCentralizado onClose={onClose} maxWidth={380}>
+      <div style={{ background: C.sidebar, border: `1px solid ${C.border}`, borderRadius: 20, width: "100%", overflow: "hidden" }}>
         <div style={{ padding: "28px 24px", textAlign: "center" }}>
           <div style={{ width: 52, height: 52, borderRadius: 14, background: temNota ? "rgba(245,124,0,0.1)" : "rgba(248,113,113,0.1)", border: `1px solid ${temNota ? "rgba(245,124,0,0.25)" : "rgba(248,113,113,0.2)"}`, display: "flex", alignItems: "center", justifyContent: "center", color: temNota ? C.amber : C.red, margin: "0 auto 16px" }}>
             {temNota ? <Archive size={20} /> : <Trash2 size={20} />}
@@ -60,6 +61,6 @@ export function ModalExcluir({ produto, onClose }: { produto: Produto; onClose: 
           }}>{excluindo ? (temNota ? "Arquivando..." : "Excluindo...") : temNota ? "Arquivar produto" : "Sim, Excluir"}</button>
         </div>
       </div>
-    </div>
+    </ModalCentralizado>
   );
 }

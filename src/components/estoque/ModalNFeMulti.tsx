@@ -12,6 +12,7 @@ import { nomeComVariacao, rotuloVariacao } from "@/lib/estoque/variacoes";
 import { mascararDoc, somenteDigitos } from "@/lib/fiscal/documento";
 import { ContadorDigitos } from "@/components/ui/ContadorDigitos";
 import type { Produto, VariacaoProduto, Destinatario, EnderecoEntrega, Movimentacao } from "@/lib/types";
+import { ModalCentralizado } from "@/components/ui/ModalCentralizado";
 
 // Cada linha da nota é uma VARIAÇÃO (tamanho/cor) de um produto.
 interface ItemCarrinho {
@@ -101,8 +102,8 @@ export function ModalNFeMulti({ itensIniciais, vendaOrigem, buscaInicial, onClos
   };
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.65)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, padding: 20 }}>
-      <div style={{ background: C.sidebar, border: `1px solid ${C.border}`, borderRadius: 20, width: "100%", maxWidth: 720, overflow: "hidden" }}>
+    <ModalCentralizado onClose={onClose} maxWidth={720} protegido>
+      <div style={{ background: C.sidebar, border: `1px solid ${C.border}`, borderRadius: 20, width: "100%", overflow: "hidden" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "18px 22px", borderBottom: `1px solid ${C.border}` }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div style={{ width: 38, height: 38, borderRadius: 9, background: `linear-gradient(135deg,${C.purple2},${C.purple1})`, display: "flex", alignItems: "center", justifyContent: "center", color: C.white }}>
@@ -264,6 +265,6 @@ export function ModalNFeMulti({ itensIniciais, vendaOrigem, buscaInicial, onClos
           </div>
         </div>
       </div>
-    </div>
+    </ModalCentralizado>
   );
 }
