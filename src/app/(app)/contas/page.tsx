@@ -14,21 +14,8 @@ import { Topbar } from "@/components/layout/Topbar";
 import { useApp } from "@/context/AppContext";
 import { PageLoading } from "@/components/ui/Loading";
 import type { ContaFixa, TipoConta } from "@/lib/types";
+import { ModalCentralizado } from "@/components/ui/ModalCentralizado";
 
-const LARGURA_SIDEBAR = 280;
-
-// Modal renderizado direto no <body>: centraliza no meio da tela (vertical e horizontal)
-// e cobre a página inteira, exceto a barra lateral esquerda.
-function ModalCentralizado({ onClose, maxWidth, children }: { onClose: () => void; maxWidth: number; children: ReactNode }) {
-  return createPortal(
-    <div className="zn-modal-backdrop" style={{ position: "fixed", top: 0, right: 0, bottom: 0, left: LARGURA_SIDEBAR, background: "rgba(5,10,20,0.65)", backdropFilter: "blur(3px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 60, padding: 16 }} onClick={onClose}>
-      <div className="zn-modal-enter" style={{ width: "100%", maxWidth, maxHeight: "calc(100vh - 32px)", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
-        {children}
-      </div>
-    </div>,
-    document.body
-  );
-}
 
 const FORM_VAZIO = { nome: "", valor: "", categoria: CATEGORIAS_CONTA[0], diaVencimento: "10", tipo: "fixa" as TipoConta, avisoAntecedenciaDias: "7", dataEventual: "" };
 
@@ -65,7 +52,7 @@ function ModalConta({ contaEditando, onClose }: { contaEditando: ContaFixa | nul
   };
 
   return (
-    <ModalCentralizado onClose={onClose} maxWidth={460}>
+    <ModalCentralizado onClose={onClose} maxWidth={4600} protegido>
         <Card>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
             <h3 style={{ color: C.white, fontSize: 16, fontWeight: 700, margin: 0 }}>{contaEditando ? "Editar Conta" : "Nova Conta / Despesa"}</h3>

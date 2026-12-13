@@ -9,6 +9,7 @@ import { Input, Select, FieldLabel } from "@/components/ui/Input";
 import { BtnPrimary, BtnGhost, BtnIcon } from "@/components/ui/Button";
 import { useApp } from "@/context/AppContext";
 import type { Produto } from "@/lib/types";
+import { ModalCentralizado } from "@/components/ui/ModalCentralizado";
 
 const MOTIVOS_SAIDA = [MOTIVO_VENDA, "Perda / Avaria", "Uso Interno", "Doação", "Ajuste de Inventário", "Devolução ao Fornecedor", "Outro"];
 const MOTIVOS_ENTRADA = ["Reposição de Fornecedor", "Devolução de Cliente", "Ajuste de Inventário", "Outro"];
@@ -61,8 +62,8 @@ export function ModalMovimentacao({ produtoInicial, variacaoInicialId, onClose }
   };
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.65)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, padding: 20 }}>
-      <div style={{ background: C.sidebar, border: `1px solid ${C.border}`, borderRadius: 20, width: "100%", maxWidth: 460, overflow: "hidden" }}>
+    <ModalCentralizado onClose={onClose} maxWidth={460} protegido>
+      <div style={{ background: C.sidebar, border: `1px solid ${C.border}`, borderRadius: 20, width: "100%", overflow: "hidden" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "18px 22px", borderBottom: `1px solid ${C.border}` }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div style={{ width: 38, height: 38, borderRadius: 9, background: "rgba(0,180,216,0.15)", display: "flex", alignItems: "center", justifyContent: "center", color: C.cyanText }}>
@@ -182,6 +183,6 @@ export function ModalMovimentacao({ produtoInicial, variacaoInicialId, onClose }
           </BtnPrimary>
         </div>
       </div>
-    </div>
+    </ModalCentralizado>
   );
 }
