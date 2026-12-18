@@ -1,5 +1,6 @@
 "use client";
 
+// Destino: src/app/(app)/estoque/page.tsx
 import { Fragment, useMemo, useState } from "react";
 import { Filter, Info, Package, BarChart3, AlertTriangle, Trash2, Tag, ArrowUp, FileText, Pencil, ArrowUpDown, ChevronDown, Archive, ArchiveRestore } from "lucide-react";
 import { C } from "@/lib/constants";
@@ -8,6 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Select } from "@/components/ui/Input";
 import { BtnPrimary, BtnGhost, BtnIcon } from "@/components/ui/Button";
+import { Paginacao, POR_PAGINA } from "@/components/ui/Paginacao";
 import { Topbar } from "@/components/layout/Topbar";
 import { useApp } from "@/context/AppContext";
 import { ModalNFeMulti, type ItemInicialNfe } from "@/components/estoque/ModalNFeMulti";
@@ -19,9 +21,46 @@ import type { Produto, StatusEstoque } from "@/lib/types";
 import { useRouter } from "next/navigation";
 import { PageLoading } from "@/components/ui/Loading";
 
-const POR_PAGINA = 5;
 const TONE_STATUS: Record<StatusEstoque, "green" | "amber" | "red" | "muted"> = { ativo: "green", alerta: "amber", critico: "red", esgotado: "muted" };
 const LABEL_STATUS: Record<StatusEstoque, string> = { ativo: "Ativo", alerta: "Alerta", critico: "Crítico", esgotado: "Esgotado" };
+
+type VariacaoProduto = NonNullable<Produto["variacoes"]>[number];
+
+// Estoque por variação (tamanho/cor): usado tanto na tabela (computador) quanto no cartão (celular).
+function PainelVariacoes({ produto, verArquivados, onMovimentar, onEmitir }: {
+  produto: Produto;
+  verArquivados: boolean;
+  onMovimentar: (v: VariacaoProduto) => void;
+  onEmitir: (v: VariacaoProduto) => void;
+}) {
+  const variacoes = produto.variacoes ?? [];
+  return (
+    <>
+      <p style={{ color: C.textMuted, fontSize: 13, margin: "10px 0 6px", textTransform: "uppercase", letterSpacing: "0.04em" }}>Estoque por variação</p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        {variacoes.map((v) => {
+          const st = statusVariacao(v, produto);
+          return (
+            <div key={v.id} className="zn-var-linha" style={{ display: "grid", gridTemplateColumns: "1.3fr 1.3fr 90px 90px auto", gap: 10, alignItems: "center", padding: "8px 12px", borderRadius: 8, background: C.cardInner }}>
+              <span style={{ color: C.white, fontSize: 15 }}>{rotuloVariacao(v) || "Única (sem tamanho/cor)"}</span>
+              <span style={{ color: C.textMuted, fontSize: 13.5 }}>SKU {v.sku}</span>
+              <span style={{ color: st === "esgotado" || st === "critico" ? C.red : st === "alerta" ? C.amber : "#E2E8F5", fontWeight: 500 }}>{v.quantidade} un.</span>
+              <Badge tone={TONE_STATUS[st]}>{LABEL_STATUS[st]}</Badge>
+              <div style={{ display: "flex", gap: 2 }}>
+                {!verArquivados && (
+                  <>
+                    <BtnIcon tone="cyan" onClick={() => onMovimentar(v)}><ArrowUpDown size={15} /></BtnIcon>
+                    <BtnIcon tone="cyan" onClick={() => onEmitir(v)}><FileText size={15} /></BtnIcon>
+                  </>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
 
 export default function EstoquePage() {
   const { produtos, produtosArquivados, desarquivarProduto, empresa, carregando } = useApp();
@@ -65,7 +104,8 @@ export default function EstoquePage() {
   if (carregando) return <PageLoading titulo="Visualização do Estoque" />;
 
   const totalPaginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA));
-  const exibidos = filtrados.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+  const paginaAtual = Math.min(pagina, totalPaginas);
+  const exibidos = filtrados.slice((paginaAtual - 1) * POR_PAGINA, paginaAtual * POR_PAGINA);
 
   const ordenarPor = (col: keyof Produto) => {
     if (sortCol === col) setSortDir((d) => (d * -1) as 1 | -1);
@@ -115,6 +155,10 @@ export default function EstoquePage() {
   const abrirNfeSelecionados = () =>
     abrirNfe(produtos.filter((p) => selecionados.has(p.id)).flatMap((p) => (p.variacoes ?? []).filter((v) => v.quantidade > 0).map((v) => ({ produto: p, variacao: v }))));
 
+  const movimentarProduto = (p: Produto) => { setProdutoAtivo(p); setVariacaoAtivaId(""); setModal("mov"); };
+  const movimentarVariacao = (p: Produto, v: VariacaoProduto) => { setProdutoAtivo(p); setVariacaoAtivaId(v.id); setModal("mov"); };
+  const emitirVariacao = (p: Produto, v: VariacaoProduto) => { if (v.quantidade > 0) abrirNfe([{ produto: p, variacao: v }]); };
+
   const totalUn = produtos.reduce((a, p) => a + p.quantidade, 0);
   const valorTotal = produtos.reduce((a, p) => a + p.precoVenda * p.quantidade, 0);
   // Alerta por variação: conta os produtos com ao menos uma variação (tamanho/cor) em alerta ou crítica.
@@ -129,6 +173,8 @@ export default function EstoquePage() {
     { l: "Itens Esgotados", v: `${esgotados} produtos`, sub: "Quantidade = 0 no estoque", icon: <Trash2 size={22} />, glow: "rgba(248,113,113,0.18)" },
   ];
 
+  const msgVazio = verArquivados ? "Nenhum produto arquivado." : "Nenhum produto encontrado com esses filtros.";
+
   return (
     <div>
       <Topbar titulo="Visualização do Estoque" sub="Estoque › Visualização" />
@@ -142,7 +188,7 @@ export default function EstoquePage() {
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 12, marginBottom: 16 }}>
+      <div className="zn-grid-metricas" style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 12, marginBottom: 16 }}>
         {metricCards.map((m, i) => (
           <Card key={i} style={{ position: "relative", overflow: "hidden" }}>
             <div style={{ position: "absolute", right: -30, top: -30, width: 100, height: 100, borderRadius: "50%", background: m.glow, filter: "blur(20px)" }} />
@@ -169,7 +215,7 @@ export default function EstoquePage() {
                 <option value="arquivados">Arquivados ({produtosArquivados.length})</option>
               </Select>
             </div>
-            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
               {!verArquivados && selecionados.size > 0 && <Badge tone="purple">{selecionados.size} selecionado{selecionados.size > 1 ? "s" : ""}</Badge>}
               <BtnGhost icon={<ArrowUpDown size={14} />} onClick={() => { setProdutoAtivo(null); setVariacaoAtivaId(""); setModal("mov"); }}>Movimentar Estoque</BtnGhost>
               <BtnPrimary icon={<FileText size={15} />} onClick={abrirNfeSelecionados}>
@@ -196,12 +242,13 @@ export default function EstoquePage() {
           )}
           {erroArquivo && <p style={{ color: C.red, fontSize: 14.5, margin: 0 }}>{erroArquivo}</p>}
           <p style={{ color: C.textMuted, fontSize: 14.5, margin: 0, display: "flex", alignItems: "center", gap: 5 }}>
-            <Info size={15} /> Marque várias peças e clique em &quot;Emitir NF-e&quot; para gerar uma única nota — produtos com várias variações entram com todas elas (remova as que não for vender). Clique na seta de uma linha para ver o estoque de cada tamanho/cor.
+            <Info size={15} /> Marque várias peças e clique em &quot;Emitir NF-e&quot; para gerar uma única nota — produtos com várias variações entram com todas elas (remova as que não for vender). Toque na seta de um produto para ver o estoque de cada tamanho/cor.
           </p>
         </div>
         <div style={{ height: 1, background: C.border, margin: "14px 0 0" }} />
 
-        <div style={{ overflowX: "auto" }}>
+        {/* COMPUTADOR: tabela */}
+        <div className="zn-desktop-only" style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", fontSize: 16, borderCollapse: "collapse", minWidth: 900 }}>
             <thead>
               <tr style={{ background: C.cardInner }}>
@@ -222,7 +269,7 @@ export default function EstoquePage() {
             </thead>
             <tbody>
               {exibidos.length === 0 ? (
-                <tr><td colSpan={8} style={{ padding: 40, textAlign: "center", color: C.textMuted }}>{verArquivados ? "Nenhum produto arquivado." : "Nenhum produto encontrado com esses filtros."}</td></tr>
+                <tr><td colSpan={8} style={{ padding: 40, textAlign: "center", color: C.textMuted }}>{msgVazio}</td></tr>
               ) : exibidos.map((p) => {
                 const status = statusProduto(p);
                 const isChecked = selecionados.has(p.id);
@@ -277,7 +324,7 @@ export default function EstoquePage() {
                           </BtnGhost>
                         ) : (
                           <>
-                            <BtnIcon tone="cyan" onClick={() => { setProdutoAtivo(p); setVariacaoAtivaId(""); setModal("mov"); }}><ArrowUpDown size={16} /></BtnIcon>
+                            <BtnIcon tone="cyan" onClick={() => movimentarProduto(p)}><ArrowUpDown size={16} /></BtnIcon>
                             <BtnIcon tone="cyan" onClick={() => abrirNfeDoProduto(p)}><FileText size={16} /></BtnIcon>
                             <BtnIcon onClick={() => { setProdutoAtivo(p); setModal("edit"); }}><Pencil size={16} /></BtnIcon>
                             <BtnIcon tone="danger" onClick={() => { setProdutoAtivo(p); setModal("del"); }}><Trash2 size={16} /></BtnIcon>
@@ -289,28 +336,7 @@ export default function EstoquePage() {
                   {aberto && (
                     <tr>
                       <td colSpan={8} style={{ padding: "0 16px 14px 56px", background: "rgba(255,255,255,0.015)" }}>
-                        <p style={{ color: C.textMuted, fontSize: 13, margin: "10px 0 6px", textTransform: "uppercase", letterSpacing: "0.04em" }}>Estoque por variação</p>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                          {variacoes.map((v) => {
-                            const st = statusVariacao(v, p);
-                            return (
-                              <div key={v.id} style={{ display: "grid", gridTemplateColumns: "1.3fr 1.3fr 90px 90px auto", gap: 10, alignItems: "center", padding: "8px 12px", borderRadius: 8, background: C.cardInner }}>
-                                <span style={{ color: C.white, fontSize: 15 }}>{rotuloVariacao(v) || "Única (sem tamanho/cor)"}</span>
-                                <span style={{ color: C.textMuted, fontSize: 13.5 }}>SKU {v.sku}</span>
-                                <span style={{ color: st === "esgotado" || st === "critico" ? C.red : st === "alerta" ? C.amber : "#E2E8F5", fontWeight: 500 }}>{v.quantidade} un.</span>
-                                <Badge tone={TONE_STATUS[st]}>{LABEL_STATUS[st]}</Badge>
-                                <div style={{ display: "flex", gap: 2 }}>
-                                  {!verArquivados && (
-                                    <>
-                                      <BtnIcon tone="cyan" onClick={() => { setProdutoAtivo(p); setVariacaoAtivaId(v.id); setModal("mov"); }}><ArrowUpDown size={15} /></BtnIcon>
-                                      <BtnIcon tone="cyan" onClick={() => { if (v.quantidade > 0) abrirNfe([{ produto: p, variacao: v }]); }}><FileText size={15} /></BtnIcon>
-                                    </>
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
+                        <PainelVariacoes produto={p} verArquivados={verArquivados} onMovimentar={(v) => movimentarVariacao(p, v)} onEmitir={(v) => emitirVariacao(p, v)} />
                       </td>
                     </tr>
                   )}
@@ -321,19 +347,74 @@ export default function EstoquePage() {
           </table>
         </div>
 
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderTop: `1px solid ${C.border}` }}>
-          <p style={{ color: C.textMuted, fontSize: 14, margin: 0 }}>Mostrando {exibidos.length} de {filtrados.length} produtos</p>
-          <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-            <BtnGhost onClick={() => setPagina((p) => Math.max(1, p - 1))} disabled={pagina <= 1}>← Ant.</BtnGhost>
-            {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((n) => (
-              <button key={n} onClick={() => setPagina(n)} style={{
-                width: 30, height: 30, borderRadius: 8, border: "none", cursor: "pointer", fontSize: 14, fontWeight: 500,
-                background: pagina === n ? C.purple1 : "transparent", color: pagina === n ? C.white : C.textMuted,
-              }}>{n}</button>
-            ))}
-            <BtnGhost onClick={() => setPagina((p) => Math.min(totalPaginas, p + 1))} disabled={pagina >= totalPaginas}>Próx. →</BtnGhost>
+        {/* CELULAR: um cartão por produto */}
+        <div className="zn-mobile-only">
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: 14 }}>
+            {exibidos.length === 0 && <p style={{ padding: "26px 0", textAlign: "center", color: C.textMuted, margin: 0 }}>{msgVazio}</p>}
+            {exibidos.map((p) => {
+              const status = statusProduto(p);
+              const isChecked = selecionados.has(p.id);
+              const margem = pctMargem(p.precoCusto, p.precoVenda);
+              const qtdColor = status === "esgotado" || status === "critico" ? C.red : status === "alerta" ? C.amber : "#E2E8F5";
+              const variacoes = p.variacoes ?? [];
+              const aberto = expandidos.has(p.id);
+              return (
+                <div key={p.id} style={{ border: `1px solid ${isChecked ? "rgba(72,55,232,0.5)" : C.border}`, background: isChecked ? "rgba(72,55,232,0.08)" : "rgba(255,255,255,0.015)", borderRadius: 12, padding: 14 }}>
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                    {!verArquivados && <input type="checkbox" checked={isChecked} onChange={() => toggleSel(p.id)} style={{ accentColor: C.purple1, width: 18, height: 18, marginTop: 2, flexShrink: 0 }} />}
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <p style={{ color: C.white, fontWeight: 600, margin: 0, fontSize: 16, wordBreak: "break-word" }}>{p.nome}</p>
+                      <p style={{ color: C.textMuted, fontSize: 13, margin: "2px 0 0", wordBreak: "break-word" }}>SKU: {p.sku} · NCM {p.ncm}</p>
+                    </div>
+                    {verArquivados ? <Badge tone="muted">Arquivado</Badge> : <Badge tone={TONE_STATUS[status]}>{LABEL_STATUS[status]}</Badge>}
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, margin: "12px 0" }}>
+                    <div><p style={{ color: C.textMuted, fontSize: 12, margin: 0, textTransform: "uppercase" }}>Categoria</p><p style={{ color: C.textSec, fontSize: 14.5, margin: "2px 0 0" }}>{p.categoria}</p></div>
+                    <div><p style={{ color: C.textMuted, fontSize: 12, margin: 0, textTransform: "uppercase" }}>Estoque</p><p style={{ color: qtdColor, fontSize: 14.5, fontWeight: 600, margin: "2px 0 0" }}>{p.quantidade} un.</p></div>
+                    <div><p style={{ color: C.textMuted, fontSize: 12, margin: 0, textTransform: "uppercase" }}>Preço venda</p><p style={{ color: "#E2E8F5", fontSize: 14.5, fontWeight: 600, margin: "2px 0 0" }}>{brl(p.precoVenda)}</p></div>
+                    <div><p style={{ color: C.textMuted, fontSize: 12, margin: 0, textTransform: "uppercase" }}>Margem</p><p style={{ color: +margem >= 40 ? C.green : +margem >= 25 ? C.amber : C.red, fontSize: 14.5, fontWeight: 600, margin: "2px 0 0" }}>{margem}%</p></div>
+                  </div>
+
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", borderTop: `1px solid ${C.border}`, paddingTop: 10 }}>
+                    <button
+                      type="button"
+                      onClick={() => toggleExpandir(p.id)}
+                      style={{ background: "none", border: "none", cursor: "pointer", color: C.cyanText, fontSize: 14, fontWeight: 500, display: "flex", alignItems: "center", gap: 4, padding: "6px 0" }}
+                    >
+                      {variacoes.length} variaç{variacoes.length === 1 ? "ão" : "ões"}
+                      <span style={{ display: "flex", transform: aberto ? "rotate(180deg)" : "none", transition: "transform 0.2s" }}><ChevronDown size={16} /></span>
+                    </button>
+                    <div style={{ display: "flex", gap: 4 }}>
+                      {verArquivados ? (
+                        <BtnGhost icon={<ArchiveRestore size={15} />} onClick={() => desarquivar(p)} disabled={desarquivando === p.id}>
+                          {desarquivando === p.id ? "Desarquivando..." : "Desarquivar"}
+                        </BtnGhost>
+                      ) : (
+                        <>
+                          <BtnIcon tone="cyan" onClick={() => movimentarProduto(p)}><ArrowUpDown size={18} /></BtnIcon>
+                          <BtnIcon tone="cyan" onClick={() => abrirNfeDoProduto(p)}><FileText size={18} /></BtnIcon>
+                          <BtnIcon onClick={() => { setProdutoAtivo(p); setModal("edit"); }}><Pencil size={18} /></BtnIcon>
+                          <BtnIcon tone="danger" onClick={() => { setProdutoAtivo(p); setModal("del"); }}><Trash2 size={18} /></BtnIcon>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {aberto && <PainelVariacoes produto={p} verArquivados={verArquivados} onMovimentar={(v) => movimentarVariacao(p, v)} onEmitir={(v) => emitirVariacao(p, v)} />}
+                </div>
+              );
+            })}
           </div>
         </div>
+
+        <Paginacao
+          pagina={paginaAtual}
+          totalPaginas={totalPaginas}
+          total={filtrados.length}
+          onChange={setPagina}
+          style={{ padding: "14px 20px", borderTop: `1px solid ${C.border}` }}
+        />
       </Card>
 
       {modal === "nfe" && <ModalNFeMulti itensIniciais={itensNfe} buscaInicial={buscaNfe} onClose={() => { setModal(null); setSelecionados(new Set()); }} />}

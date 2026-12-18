@@ -6,22 +6,34 @@ import Image from "next/image";
 import { C } from "@/lib/constants";
 import logoBranco from "@/img/logo_principal_branco_zenite.png";
 
+// CSS responsivo das telas de login/cadastro (celular: até 768px)
+const CSS_AUTH = `
+@media (max-width: 768px) {
+  .zn-auth-card { width: 100% !important; flex-direction: column !important; }
+  .zn-auth-orange { flex: none !important; padding: 18px !important; min-height: 0 !important; }
+  .zn-auth-logo { width: 110px !important; height: auto !important; }
+  .zn-auth-form { flex: none !important; padding: 24px 20px !important; }
+  .zn-auth-wrap { padding: 16px 12px !important; }
+}
+`;
+
 // 1. Fundo da tela (Sem a malha de pontos)
 export function AuthBackground({ children }: { children: React.ReactNode }) {
   return (
     <div
+      className="zn-auth-wrap"
       style={{
-        minHeight: "100vh",
+        minHeight: "100dvh",
         backgroundColor: C.bg, // Mantém a cor escura de fundo padrão
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         padding: "24px 16px",
         position: "relative",
-        overflow: "hidden",
+        overflowX: "hidden",
       }}
     >
-      {/* O texto de fundo 'ZÊNITE' e a malha de pontos foram removidos daqui */}
+      <style>{CSS_AUTH}</style>
       {children}
     </div>
   );
@@ -39,6 +51,7 @@ export function AuthSplitCard({
 
   const OrangeSideContent = (
     <div
+      className="zn-auth-orange"
       style={{
         flex: 1,
         backgroundColor: C.orange,
@@ -49,8 +62,8 @@ export function AuthSplitCard({
         minHeight: 240,
       }}
     >
-      {/* Subtituição da estrela pela sua imagem (Coloque o arquivo da imagem na pasta 'public/') */}
       <Image
+        className="zn-auth-logo"
         src={logoBranco}
         alt="Logo"
         width={250}
@@ -62,12 +75,14 @@ export function AuthSplitCard({
 
   const FormSideContent = (
     <div
+      className="zn-auth-form"
       style={{
         flex: 1.2,
+        minWidth: 0,
         backgroundColor: "#0F172A",
         padding: 42,
-        paddingLeft:60,
-        paddingRight:60,
+        paddingLeft: 60,
+        paddingRight: 60,
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
@@ -79,6 +94,7 @@ export function AuthSplitCard({
 
   return (
     <div
+      className="zn-auth-card"
       style={{
         width: "60vw",
         borderRadius: 16,

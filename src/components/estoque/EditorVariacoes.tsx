@@ -3,6 +3,7 @@
 // Destino: src/components/estoque/EditorVariacoes.tsx
 // Tabela de variações (tamanho + cor + quantidade) usada no cadastro e na
 // edição de produto. Todo produto precisa de ao menos uma variação.
+import type { ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { C } from "@/lib/constants";
 import { Input, Select } from "@/components/ui/Input";
@@ -32,6 +33,16 @@ export const validarLinhas = (linhas: LinhaVariacao[]): string | null => {
   return null;
 };
 
+// Nome do campo que só aparece no celular (no computador o cabeçalho da tabela já mostra).
+function CampoComRotulo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
+  return (
+    <div style={{ minWidth: 0 }}>
+      <span className="zn-mobile-only" style={{ color: C.textMuted, fontSize: 12, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>{rotulo}</span>
+      {children}
+    </div>
+  );
+}
+
 export function EditorVariacoes({ linhas, onChange, coresSugeridas = [] }: { linhas: LinhaVariacao[]; onChange: (l: LinhaVariacao[]) => void; coresSugeridas?: string[] }) {
   const atualizar = (i: number, parcial: Partial<LinhaVariacao>) => onChange(linhas.map((l, idx) => (idx === i ? { ...l, ...parcial } : l)));
   const remover = (i: number) => onChange(linhas.filter((_, idx) => idx !== i));
@@ -43,23 +54,31 @@ export function EditorVariacoes({ linhas, onChange, coresSugeridas = [] }: { lin
         {coresSugeridas.map((c) => <option key={c} value={c} />)}
       </datalist>
 
-      <div style={{ display: "grid", gridTemplateColumns: "110px 1.4fr 100px 34px", gap: 8, marginBottom: 6 }}>
-        {["Tamanho", "Cor", "Quantidade", ""].map((h) => (
-          <span key={h} style={{ color: C.textMuted, fontSize: 13, textTransform: "uppercase", letterSpacing: "0.04em" }}>{h}</span>
+      <div className="zn-edvar-cab" style={{ display: "grid", gridTemplateColumns: "110px 1.4fr 100px 34px", gap: 8, marginBottom: 6 }}>
+        {["Tamanho", "Cor", "Quantidade", ""].map((h, i) => (
+          <span key={i} style={{ color: C.textMuted, fontSize: 13, textTransform: "uppercase", letterSpacing: "0.04em" }}>{h}</span>
         ))}
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {linhas.map((l, i) => (
-          <div key={i} style={{ display: "grid", gridTemplateColumns: "110px 1.4fr 100px 34px", gap: 8, alignItems: "center" }}>
-            <Select value={l.tamanho} onChange={(e) => atualizar(i, { tamanho: e.target.value })}>
-              {/* se já houver um tamanho fora da lista padrão (cadastro antigo), ele continua selecionável */}
-              {!(TAMANHOS as readonly string[]).includes(l.tamanho) && <option value={l.tamanho}>{l.tamanho}</option>}
-              {TAMANHOS.map((t) => <option key={t} value={t}>{t}</option>)}
-            </Select>
-            <Input list="zn-cores-sugeridas" value={l.cor} onChange={(e) => atualizar(i, { cor: e.target.value })} placeholder="Ex: Azul marinho" autoComplete="off" />
-            <Input type="number" min={0} value={l.quantidade} onChange={(e) => atualizar(i, { quantidade: e.target.value })} placeholder="0" />
-            {linhas.length > 1 ? <BtnIcon tone="danger" onClick={() => remover(i)}><Trash2 size={14} /></BtnIcon> : <span />}
+          <div key={i} className="zn-edvar-linha" style={{ display: "grid", gridTemplateColumns: "110px 1.4fr 100px 34px", gap: 8, alignItems: "center" }}>
+            <CampoComRotulo rotulo="Tamanho">
+              <Select value={l.tamanho} onChange={(e) => atualizar(i, { tamanho: e.target.value })}>
+                {/* se já houver um tamanho fora da lista padrão (cadastro antigo), ele continua selecionável */}
+                {!(TAMANHOS as readonly string[]).includes(l.tamanho) && <option value={l.tamanho}>{l.tamanho}</option>}
+                {TAMANHOS.map((t) => <option key={t} value={t}>{t}</option>)}
+              </Select>
+            </CampoComRotulo>
+            <CampoComRotulo rotulo="Cor">
+              <Input list="zn-cores-sugeridas" value={l.cor} onChange={(e) => atualizar(i, { cor: e.target.value })} placeholder="Ex: Azul marinho" autoComplete="off" />
+            </CampoComRotulo>
+            <CampoComRotulo rotulo="Quantidade">
+              <Input type="number" min={0} value={l.quantidade} onChange={(e) => atualizar(i, { quantidade: e.target.value })} placeholder="0" />
+            </CampoComRotulo>
+            <div className="zn-edvar-acao">
+              {linhas.length > 1 ? <BtnIcon tone="danger" onClick={() => remover(i)}><Trash2 size={14} /></BtnIcon> : <span />}
+            </div>
           </div>
         ))}
       </div>

@@ -5,6 +5,8 @@
 html, body {
   margin: 0;
   padding: 0;
+  max-width: 100%;
+  overflow-x: hidden;
   background: #0A1628;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -48,3 +50,90 @@ input, select, textarea, button {
 .zn-modal-enter { animation: zn-fade-in-scale 0.22s cubic-bezier(0.16,1,0.3,1) both; }
 .zn-list-item-enter { animation: zn-list-in 0.28s ease both; }
 .zn-fade-step { animation: zn-fade-in 0.25s ease both; }
+
+/* ============================================================================
+   RESPONSIVO — layout base (menu lateral no computador, gaveta no celular).
+   Celular = largura de tela até 768px.
+   ============================================================================ */
+.zn-shell { display: flex; height: 100vh; height: 100dvh; max-width: 100vw; overflow: hidden; }
+.zn-sidebar-wrap { width: 280px; flex-shrink: 0; height: 100%; }
+.zn-mobile-bar { display: none; }
+.zn-menu-backdrop { display: none; }
+
+/* Mostrar só no celular / só no computador (usado em tabelas que viram cartões) */
+.zn-mobile-only { display: none; }
+
+@media (max-width: 768px) {
+  .zn-shell { flex-direction: column; }
+
+  /* Barra do topo: logo + nome da página à esquerda; sino e ☰ à direita */
+  .zn-mobile-bar { display: flex; align-items: center; gap: 12px; flex-shrink: 0; padding: 10px 14px; }
+
+  /* Menu vira gaveta: fica escondido à esquerda e desliza para dentro */
+  .zn-sidebar-wrap {
+    position: fixed; top: 0; left: 0; bottom: 0; height: auto;
+    width: min(280px, 85vw); z-index: 80;
+    transform: translateX(-100%); visibility: hidden;
+    transition: transform 0.25s ease, visibility 0.25s;
+  }
+  .zn-sidebar-wrap[data-aberto="true"] {
+    transform: none; visibility: visible; box-shadow: 0 0 40px rgba(0,0,0,0.5);
+  }
+  .zn-menu-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 70;
+    background: rgba(5,10,20,0.6); backdrop-filter: blur(2px);
+  }
+
+  /* Conteúdo com menos respiro lateral e SEM rolagem para o lado */
+  .zn-main { padding: 16px 14px !important; overflow-x: hidden; }
+  .zn-main > * { max-width: 100%; }
+
+  /* Título da página menor (quando aparece) */
+  .zn-titulo { font-size: 22px !important; }
+
+  /* Modais cobrem a tela toda (no computador deixam a barra lateral livre) */
+  .zn-modal-backdrop { left: 0 !important; }
+
+  /* Evita o zoom automático do iPhone ao tocar num campo */
+  input, select, textarea { font-size: 16px !important; }
+
+  /* Tabela some e os cartões aparecem */
+  .zn-desktop-only { display: none !important; }
+  .zn-mobile-only { display: block; }
+
+  /* Grade de indicadores: 2 por linha */
+  .zn-grid-metricas { grid-template-columns: repeat(2, 1fr) !important; }
+
+  /* Grades que viram coluna única */
+  .zn-grid-duas,
+  .zn-grid-2,
+  .zn-grid-3,
+  .zn-grid-perfil,
+  .zn-grid-cadastro { grid-template-columns: 1fr !important; }
+
+  /* Linha de variação (tamanho/cor) em duas colunas */
+  .zn-var-linha { grid-template-columns: 1fr 1fr !important; }
+
+  /* Item da nota no histórico: nome em cima, números embaixo */
+  .zn-nota-item { grid-template-columns: 1fr 1fr 1fr !important; }
+  .zn-nota-item > :first-child { grid-column: 1 / -1; }
+
+  /* Item no modal de emitir NF-e: nome em cima; quantidade, valor, total e lixeira embaixo */
+  .zn-nfe-item { grid-template-columns: 70px 1fr 1fr 32px !important; }
+  .zn-nfe-item > :first-child { grid-column: 1 / -1; }
+
+  /* Editor de variações: Tamanho | Cor  /  Quantidade | lixeira */
+  .zn-edvar-cab { display: none !important; }
+  .zn-edvar-linha { grid-template-columns: 1fr 1fr !important; align-items: end !important; padding-bottom: 8px; border-bottom: 1px dashed rgba(255,255,255,0.08); }
+  .zn-edvar-acao { justify-self: start; }
+
+  /* Botões lado a lado viram um embaixo do outro */
+  .zn-botoes-linha { flex-direction: column; }
+
+  /* Nome das etapas do cadastro menor */
+  .zn-step-label { font-size: 11px !important; }
+}
+
+@media (max-width: 480px) {
+  .zn-grid-metricas { grid-template-columns: 1fr !important; }
+}

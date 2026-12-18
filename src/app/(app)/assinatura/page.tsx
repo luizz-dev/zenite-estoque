@@ -124,7 +124,7 @@ export default function AssinaturaPage() {
 
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", borderTop: `1px solid ${C.border}`, paddingTop: 16 }}>
                 <BtnGhost icon={<LogOut size={16} />} onClick={sair} disabled={pagando}>Sair da conta</BtnGhost>
-                <BtnPrimary icon={<Check size={16} />} onClick={pagar} disabled={pagando}>
+                <BtnPrimary icon={<Check size={16} />} onClick={pagar} disabled={pagando} style={{ flex: "1 1 220px" }}>
                   {pagando ? "Processando pagamento..." : `Pagar ${brl(planoSelecionado.valor)} e reativar`}
                 </BtnPrimary>
               </div>

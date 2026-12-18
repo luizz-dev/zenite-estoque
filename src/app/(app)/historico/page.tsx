@@ -243,7 +243,7 @@ export default function HistoricoPage() {
 
                   {isNfe && isOpen && (
                     <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.border}` }} onClick={(e) => e.stopPropagation()}>
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12, fontSize: 16 }}>
+                      <div className="zn-grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12, fontSize: 16 }}>
                         <div><span style={{ color: C.textMuted }}>Destinatário: </span><span style={{ color: C.white }}>{ev.destinatarioNome}</span></div>
                         <div><span style={{ color: C.textMuted }}>Doc.: </span><span style={{ color: C.white }}>{ev.destinatarioDoc}</span></div>
                         <div><span style={{ color: C.textMuted }}>UF destino: </span><span style={{ color: C.white }}>{ev.destinatarioUf}</span></div>
@@ -318,7 +318,7 @@ export default function HistoricoPage() {
 
                       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                         {ev.itens.map((it, i) => (
-                          <div key={i} style={{ display: "grid", gridTemplateColumns: "1.6fr 60px 90px 90px", gap: 8, fontSize: 15, padding: "10px 10px", background: C.cardInner, borderRadius: 8 }}>
+                          <div key={i} className="zn-nota-item" style={{ display: "grid", gridTemplateColumns: "1.6fr 60px 90px 90px", gap: 8, fontSize: 15, padding: "10px 10px", background: C.cardInner, borderRadius: 8 }}>
                             <span style={{ color: C.white }}>{it.nome} <span style={{ color: C.textMuted, fontSize: 14.5 }}>NCM {it.ncm} · CFOP {it.cfop}</span></span>
                             <span style={{ color: C.textSec, textAlign: "center" }}>{it.quantidade} un.</span>
                             <span style={{ color: C.textSec, textAlign: "right" }}>{brl(it.valorUnitario)}</span>

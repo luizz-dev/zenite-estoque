@@ -2,16 +2,16 @@
 
 // Destino: src/components/perfil/ModalEditarNome.tsx
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import { X, AlertTriangle, User } from "lucide-react";
 import { C } from "@/lib/constants";
+import { Card } from "@/components/ui/Card";
 import { Input, FieldLabel } from "@/components/ui/Input";
 import { BtnPrimary, BtnGhost, BtnIcon } from "@/components/ui/Button";
+import { ModalCentralizado } from "@/components/ui/ModalCentralizado";
 import { useApp } from "@/context/AppContext";
 import type { Usuario } from "@/lib/types";
 
 const MAX = 60;
-const LARGURA_SIDEBAR = 280; // mesma largura da Sidebar: o fundo escuro cobre todo o resto da tela
 
 export function ModalEditarNome({ onClose }: { onClose: () => void }) {
   const { usuario, definirUsuario } = useApp();
@@ -38,14 +38,12 @@ export function ModalEditarNome({ onClose }: { onClose: () => void }) {
     }
   };
 
-  // Portal: a página tem uma animação com transform, que prende elementos "fixed" dentro dela.
-  // Renderizando direto no <body> o fundo escuro cobre a tela inteira (menos a barra lateral).
-  return createPortal(
-    <div style={{ position: "fixed", top: 0, right: 0, bottom: 0, left: LARGURA_SIDEBAR, background: "rgba(0,0,0,0.65)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, padding: 20 }}>
-      <div style={{ background: C.sidebar, border: `1px solid ${C.border}`, borderRadius: 20, width: "100%", maxWidth: 420, overflow: "hidden" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "18px 22px", borderBottom: `1px solid ${C.border}` }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div style={{ width: 38, height: 38, borderRadius: 9, background: "rgba(72,55,232,0.18)", display: "flex", alignItems: "center", justifyContent: "center", color: C.purpleText }}>
+  return (
+    <ModalCentralizado onClose={onClose} maxWidth={420} protegido={salvando}>
+      <Card>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18, gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+            <div style={{ width: 38, height: 38, borderRadius: 9, background: "rgba(72,55,232,0.18)", display: "flex", alignItems: "center", justifyContent: "center", color: C.purpleText, flexShrink: 0 }}>
               <User size={18} />
             </div>
             <div>
@@ -56,7 +54,7 @@ export function ModalEditarNome({ onClose }: { onClose: () => void }) {
           <BtnIcon onClick={onClose}><X size={16} /></BtnIcon>
         </div>
 
-        <div style={{ padding: "20px 22px", display: "flex", flexDirection: "column", gap: 14 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div>
             <FieldLabel>Nome de usuário</FieldLabel>
             <Input
@@ -72,17 +70,16 @@ export function ModalEditarNome({ onClose }: { onClose: () => void }) {
 
           {erro && (
             <div style={{ borderRadius: 12, border: "1px solid rgba(248,113,113,0.3)", background: "rgba(248,113,113,0.08)", padding: "11px 14px", display: "flex", alignItems: "center", gap: 8, color: C.red, fontSize: 13.5, fontWeight: 500 }}>
-              <AlertTriangle size={15} /> {erro}
+              <AlertTriangle size={15} style={{ flexShrink: 0 }} /> {erro}
             </div>
           )}
-        </div>
 
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, padding: "14px 22px", borderTop: `1px solid ${C.border}` }}>
-          <BtnGhost onClick={onClose}>Cancelar</BtnGhost>
-          <BtnPrimary onClick={salvar} disabled={salvando}>{salvando ? "Salvando..." : "Salvar"}</BtnPrimary>
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, borderTop: `1px solid ${C.border}`, paddingTop: 16, flexWrap: "wrap" }}>
+            <BtnGhost onClick={onClose}>Cancelar</BtnGhost>
+            <BtnPrimary onClick={salvar} disabled={salvando}>{salvando ? "Salvando..." : "Salvar"}</BtnPrimary>
+          </div>
         </div>
-      </div>
-    </div>,
-    document.body
+      </Card>
+    </ModalCentralizado>
   );
 }

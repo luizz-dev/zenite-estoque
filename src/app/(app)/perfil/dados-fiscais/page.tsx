@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Upload, Check, AlertTriangle } from "lucide-react";
+import { Upload, Check, AlertTriangle, Monitor } from "lucide-react";
 import { C } from "@/lib/constants";
 import { UFS } from "@/lib/constants";
 import { Card } from "@/components/ui/Card";
@@ -83,7 +83,24 @@ function DadosFiscaisForm() {
   return (
     <div>
       <Topbar titulo="Dados Fiscais" sub="Perfil › Dados Fiscais para NF-e" />
-      <div style={{ maxWidth: 640 }}>
+
+      {/* Celular: tela disponível só no computador (certificado digital e dados fiscais) */}
+      <div className="zn-mobile-only" style={{ maxWidth: 640 }}>
+        <Card>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 12, padding: "10px 0" }}>
+            <div style={{ width: 52, height: 52, borderRadius: 14, background: "rgba(72,55,232,0.15)", display: "flex", alignItems: "center", justifyContent: "center", color: C.purpleText }}>
+              <Monitor size={24} />
+            </div>
+            <h3 style={{ color: C.white, fontSize: 17, fontWeight: 700, margin: 0 }}>Disponível no computador</h3>
+            <p style={{ color: C.textSec, fontSize: 14.5, lineHeight: 1.6, margin: 0 }}>
+              Por segurança, os dados fiscais e o certificado digital só podem ser configurados pelo computador. Abra o Zênite em um computador para continuar.
+            </p>
+            <BtnGhost onClick={() => router.push(veioDaEmissaoNfe ? "/estoque" : "/perfil")}>Voltar</BtnGhost>
+          </div>
+        </Card>
+      </div>
+
+      <div className="zn-desktop-only" style={{ maxWidth: 640 }}>
         {veioDaEmissaoNfe && (
           <div style={{ borderRadius: 12, border: "1px solid rgba(255,169,77,0.3)", background: "rgba(255,169,77,0.08)", padding: "12px 16px", marginBottom: 16, display: "flex", alignItems: "center", gap: 10 }}>
             <AlertTriangle size={16} style={{ color: C.amber, flexShrink: 0 }} />
@@ -92,7 +109,7 @@ function DadosFiscaisForm() {
         )}
 
         <Card>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 14, alignItems: "start" }}>
+          <div className="zn-grid-3" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 14, alignItems: "start" }}>
             <div><FieldLabel>Razão Social</FieldLabel><Input value={razaoSocial} onChange={(e) => setRazaoSocial(e.target.value)} placeholder="Ex: Minha Empresa LTDA" /></div>
             <div>
               <FieldLabel>CNPJ</FieldLabel>
@@ -106,7 +123,7 @@ function DadosFiscaisForm() {
             <FieldLabel>Certificado Digital A1 (.pfx)</FieldLabel>
             <label style={{ display: "flex", alignItems: "center", gap: 10, border: `1px dashed ${C.border}`, borderRadius: 10, padding: "12px 14px", cursor: "pointer", background: "rgba(255,255,255,0.02)" }}>
               <Upload size={16} style={{ color: C.cyanText, flexShrink: 0 }} />
-              <span style={{ color: certificado ? C.white : C.textMuted, fontSize: 14.5 }}>{certificado ? certificado.name : "Clique para selecionar o arquivo .pfx"}</span>
+              <span style={{ color: certificado ? C.white : C.textMuted, fontSize: 14.5, minWidth: 0, overflowWrap: "anywhere" }}>{certificado ? certificado.name : "Clique para selecionar o arquivo .pfx"}</span>
               <input type="file" accept=".pfx" onChange={(e) => setCertificado(e.target.files?.[0] || null)} style={{ display: "none" }} />
             </label>
           </div>
@@ -128,14 +145,14 @@ function DadosFiscaisForm() {
           <div style={{ marginTop: -8, marginBottom: 10 }}><ContadorDigitos atual={somenteDigitos(cep).length} total={8} alinhar="left" /></div>
           {ibge && (
             <div style={{ borderRadius: 10, border: "1px solid rgba(0,180,216,0.22)", background: "rgba(0,180,216,0.06)", padding: "9px 12px", marginBottom: 12, display: "flex", alignItems: "center", gap: 8, color: C.cyanText, fontSize: 14.5 }}>
-              <Check size={16} /> Código IBGE {ibge.codigo} — {ibge.municipio}/{ibge.uf}
+              <Check size={16} style={{ flexShrink: 0 }} /> Código IBGE {ibge.codigo} — {ibge.municipio}/{ibge.uf}
             </div>
           )}
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10, marginBottom: 10 }}>
+          <div className="zn-grid-2" style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10, marginBottom: 10 }}>
             <Input value={rua} onChange={(e) => setRua(e.target.value)} placeholder="Rua / Avenida" />
             <Input value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="Número" />
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 80px", gap: 10, marginBottom: 18 }}>
+          <div className="zn-grid-3" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 80px", gap: 10, marginBottom: 18 }}>
             <Input value={bairro} onChange={(e) => setBairro(e.target.value)} placeholder="Bairro" />
             <Input value={cidade} onChange={(e) => setCidade(e.target.value)} placeholder="Cidade" />
             <Select value={uf} onChange={(e) => setUf(e.target.value)}>{UFS.map((u) => <option key={u} value={u}>{u}</option>)}</Select>
@@ -143,11 +160,11 @@ function DadosFiscaisForm() {
 
           {erro && (
             <div style={{ borderRadius: 10, border: "1px solid rgba(248,113,113,0.3)", background: "rgba(248,113,113,0.08)", padding: "9px 12px", marginBottom: 16, color: C.red, fontSize: 14.5, display: "flex", alignItems: "center", gap: 6 }}>
-              <AlertTriangle size={16} /> {erro}
+              <AlertTriangle size={16} style={{ flexShrink: 0 }} /> {erro}
             </div>
           )}
 
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
             <BtnGhost onClick={() => router.push("/perfil")}>Cancelar</BtnGhost>
             <BtnPrimary onClick={salvar} disabled={salvando} icon={<Check size={16} />}>{salvando ? "Salvando..." : "Salvar Dados Fiscais"}</BtnPrimary>
           </div>

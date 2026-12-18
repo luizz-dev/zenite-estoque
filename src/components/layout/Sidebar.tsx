@@ -10,6 +10,7 @@ import { C } from "@/lib/constants";
 import { useApp } from "@/context/AppContext";
 import { useConexao, cardStatus } from "@/components/layout/StatusConexao";
 
+// src/components/layout/Sidebar.tsx
 function Logo() {
   return (
     <div style={{ display: "flex", alignItems: "center", margin:10, gap: 10, padding: "0 4px" }}>
@@ -32,11 +33,12 @@ function Logo() {
   );
 }
 
-function NavItem({ href, label, icon, active, badge }: { href: string; label: string; icon: React.ReactNode; active: boolean; badge?: number }) {
+function NavItem({ href, label, icon, active, badge, onClick }: { href: string; label: string; icon: React.ReactNode; active: boolean; badge?: number; onClick?: () => void }) {
   const [hov, setHov] = useState(false);
   return (
     <Link
       href={href}
+      onClick={onClick}
       onMouseEnter={() => setHov(true)}
       onMouseLeave={() => setHov(false)}
       style={{
@@ -61,7 +63,8 @@ function NavItem({ href, label, icon, active, badge }: { href: string; label: st
   );
 }
 
-export function Sidebar() {
+// aoNavegar: chamado ao clicar em qualquer link (no celular, fecha o menu).
+export function Sidebar({ aoNavegar }: { aoNavegar?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
   const { naoLidas, limparEstado } = useApp();
@@ -82,15 +85,15 @@ export function Sidebar() {
 
   return (
     <aside style={{
-      width: 280, flexShrink: 0, background: C.sidebar, padding: "20px 14px", display: "flex",
-      flexDirection: "column", borderRight: `1px solid ${C.border}`, height: "100vh", overflowY: "auto",
+      width: "100%", height: "100%", background: C.sidebar, padding: "20px 14px", display: "flex",
+      flexDirection: "column", borderRight: `1px solid ${C.border}`, overflowY: "auto",
     }}>
       <Logo />
       <div style={{ height: 1, background: "#F5F5F570", margin: "18px 0 12px 0" }} />
       <div style={{ width: "70%", height: 1, background: "#F5F5F570", margin: "0px auto 30px auto" }} />
 
       <nav style={{ display: "flex", flexDirection: "column", gap: 3, flex: 1 }}>
-        <NavItem href="/dashboard" label="Dashboard" icon={<LayoutDashboard size={18} />} active={pathname === "/dashboard"} />
+        <NavItem href="/dashboard" label="Dashboard" icon={<LayoutDashboard size={18} />} active={pathname === "/dashboard"} onClick={aoNavegar} />
 
         <div
           onClick={() => setEstoqueAberto((v) => !v)}
@@ -114,7 +117,7 @@ export function Sidebar() {
             {[["/estoque", "Visualização do Estoque"], ["/estoque/cadastro", "Cadastrar Itens"]].map(([href, label]) => {
               const active = pathname === href;
               return (
-                <Link key={href} href={href} style={{
+                <Link key={href} href={href} onClick={aoNavegar} style={{
                   display: "flex", alignItems: "center", gap: 8, padding: "7px 10px", borderRadius: 8,
                   textDecoration: "none", fontSize: 14.5, color: active ? C.cyan : C.textMuted,
                 }}>
@@ -126,11 +129,11 @@ export function Sidebar() {
           </div>
         )}
 
-        <NavItem href="/alertas" label="Alertas" icon={<Bell size={18} />} active={pathname === "/alertas"} badge={naoLidas} />
-        <NavItem href="/contas" label="Contas Fixas" icon={<Wallet size={18} />} active={pathname === "/contas"} />
-        <NavItem href="/historico" label="Histórico de Movimentações" icon={<History size={18} />} active={pathname === "/historico"} />
-        <NavItem href="/ajuda" label="Como Utilizar o Site" icon={<HelpCircle size={18} />} active={pathname === "/ajuda"} />
-        <NavItem href="/perfil" label="Perfil & Configurações" icon={<User size={18} />} active={pathname.startsWith("/perfil")} />
+        <NavItem href="/alertas" label="Alertas" icon={<Bell size={18} />} active={pathname === "/alertas"} badge={naoLidas} onClick={aoNavegar} />
+        <NavItem href="/contas" label="Contas Fixas" icon={<Wallet size={18} />} active={pathname === "/contas"} onClick={aoNavegar} />
+        <NavItem href="/historico" label="Histórico de Movimentações" icon={<History size={18} />} active={pathname === "/historico"} onClick={aoNavegar} />
+        <NavItem href="/ajuda" label="Como Utilizar o Site" icon={<HelpCircle size={18} />} active={pathname === "/ajuda"} onClick={aoNavegar} />
+        <NavItem href="/perfil" label="Perfil & Configurações" icon={<User size={18} />} active={pathname.startsWith("/perfil")} onClick={aoNavegar} />
       </nav>
 
       <div style={{ borderRadius: 12, border: `1px solid ${C.border}`, background: C.card, padding: 14, marginTop: 12 }}>

@@ -1,5 +1,6 @@
 "use client";
 
+// Destino: src/app/(app)/alertas/page.tsx
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Check, CalendarClock, FileText } from "lucide-react";
@@ -12,6 +13,7 @@ import { useApp } from "@/context/AppContext";
 import { PageLoading } from "@/components/ui/Loading";
 import type { TipoNotificacao } from "@/lib/types";
 import { TITULO_AVISO_DADOS_FISCAIS, ROTA_DADOS_FISCAIS } from "@/lib/notificacoes/notificacoes";
+import { useConexao, avisoDoEstado } from "@/components/layout/StatusConexao";
 
 const TIPO_INFO: Record<TipoNotificacao, { label: string; tone: "amber" | "cyan" | "purple" | "green" }> = {
   estoque: { label: "Estoque", tone: "amber" },
@@ -24,6 +26,7 @@ const POR_PAGINA = 7;
 
 export default function AlertasPage() {
   const { notificacoes, naoLidas, marcarNotificacaoLida, marcarTodasLidas, alertasVencimento, carregando } = useApp();
+  const { estado, mensagem } = useConexao();
   const router = useRouter();
   const [filtro, setFiltro] = useState("todos");
   const [pagina, setPagina] = useState(1);
@@ -52,6 +55,10 @@ export default function AlertasPage() {
   // vencimentos de contas fixas só aparecem nos filtros "Todos" e "Não lidas"
   // (são avisos persistentes, não "pertencem" a nenhuma das outras categorias)
   const mostrarVencimentos = (filtro === "todos" || filtro === "nao-lidas") && alertasVencimento.length > 0;
+
+  // Aviso "ao vivo" do emissor/SEFAZ/internet: aparece enquanto o problema durar e some sozinho quando a conexão voltar.
+  const avisoSistema = avisoDoEstado(estado, mensagem);
+  const mostrarAvisoSistema = !!avisoSistema && (filtro === "todos" || filtro === "nao-lidas" || filtro === "sistema");
 
   return (
     <div className="zn-page-enter">
@@ -94,7 +101,25 @@ export default function AlertasPage() {
           </div>
         )}
 
-        {filtrados.length === 0 && !mostrarVencimentos ? (
+        {mostrarAvisoSistema && avisoSistema && (
+          <div style={{
+            display: "flex", gap: 12, alignItems: "flex-start", border: `1px solid ${avisoSistema.cor}`,
+            background: avisoSistema.bg, borderRadius: 12, padding: "14px 16px", marginBottom: 14,
+          }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0, border: `1px solid ${avisoSistema.cor}`, display: "flex", alignItems: "center", justifyContent: "center", color: avisoSistema.cor }}>
+              {avisoSistema.icone}
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <p style={{ color: C.white, fontSize: 16.5, fontWeight: 700, margin: 0 }}>{avisoSistema.titulo}</p>
+              <p style={{ color: C.textSec, fontSize: 14.5, margin: "4px 0 0", lineHeight: 1.5 }}>{avisoSistema.texto}</p>
+              <div style={{ display: "flex", gap: 8, marginTop: 9 }}>
+                <Badge tone={avisoSistema.tone}>Sistema</Badge>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {filtrados.length === 0 && !mostrarVencimentos && !mostrarAvisoSistema ? (
           <div style={{ textAlign: "center", padding: "48px 0", color: C.textMuted, fontSize: 14.5 }}>Nenhuma notificação encontrada para esse filtro.</div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -136,9 +161,9 @@ export default function AlertasPage() {
         )}
 
         {filtrados.length > POR_PAGINA && (
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 18, paddingTop: 16, borderTop: `1px solid ${C.border}` }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginTop: 18, paddingTop: 16, borderTop: `1px solid ${C.border}` }}>
             <p style={{ color: C.textMuted, fontSize: 14, margin: 0 }}>Mostrando {paginados.length} de {filtrados.length} notificações</p>
-            <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
+            <div style={{ display: "flex", gap: 4, alignItems: "center", flexWrap: "wrap" }}>
               <BtnGhost onClick={() => setPagina((p) => Math.max(1, p - 1))} disabled={paginaAtual <= 1}>← Ant.</BtnGhost>
               {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((n) => (
                 <button key={n} onClick={() => setPagina(n)} style={{
