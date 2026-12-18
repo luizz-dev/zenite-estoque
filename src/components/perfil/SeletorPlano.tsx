@@ -34,7 +34,7 @@ export function SeletorPlano({ tier, periodo, onTier, onPeriodo, planoAtual }: {
         })}
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12 }}>
         {PLANO_TIERS.map((t) => {
           const p = PLANOS_ASSINATURA.find((x) => x.tier === t.id && x.periodo === periodo)!;
           const ativo = tier === t.id;

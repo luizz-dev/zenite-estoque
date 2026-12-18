@@ -92,7 +92,7 @@ export function ModalAssinatura({ onClose, modoInicial = "plano" }: { onClose: (
 
         {erro && <p style={{ color: C.red, fontSize: 12.5, margin: "0 0 14px" }}>{erro}</p>}
 
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, borderTop: `1px solid ${C.border}`, paddingTop: 16 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", borderTop: `1px solid ${C.border}`, paddingTop: 16 }}>
           {assinatura?.status === "cancelada" ? (
             <BtnGhost onClick={reativar} disabled={salvando}>{salvando ? "Reativando..." : "Reativar assinatura"}</BtnGhost>
           ) : (

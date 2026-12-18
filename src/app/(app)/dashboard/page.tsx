@@ -125,7 +125,7 @@ export default function DashboardPage() {
     <div className="zn-page-enter">
       <Topbar titulo="Dashboard" />
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 14 }}>
+      <div className="zn-grid-metricas" style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 14 }}>
         {metrics.map((m, i) => (
           <Card key={i} style={{ position: "relative", overflow: "hidden" }}>
             <div style={{ position: "absolute", right: -30, top: -30, width: 100, height: 100, borderRadius: "50%", background: m.glow, filter: "blur(20px)" }} />
@@ -149,7 +149,7 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr", gap: 14, marginTop: 14 }}>
+      <div className="zn-grid-duas" style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr", gap: 14, marginTop: 14 }}>
         <Card>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 10 }}>
             <div>
@@ -200,7 +200,7 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1.9fr 1fr", gap: 14, marginTop: 14 }}>
+      <div className="zn-grid-duas" style={{ display: "grid", gridTemplateColumns: "1.9fr 1fr", gap: 14, marginTop: 14 }}>
         <Card>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <div>
@@ -251,12 +251,12 @@ export default function DashboardPage() {
       </div>
 
       <Card style={{ marginTop: 14 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 10 }}>
           <div>
             <h3 style={{ color: C.white, fontSize: 18, fontWeight: 700, margin: 0 }}>Tendência Operacional</h3>
             <p style={{ color: C.textSec, fontSize: 16, margin: "2px 0 0" }}>Saídas de estoque vs. NF-e emitidas</p>
           </div>
-          <div style={{ display: "flex", gap: 16 }}>
+          <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
             <span style={{ display: "flex", alignItems: "center", gap: 6, color: C.textSec, fontSize: 13.5 }}>
               <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#7C6CF0", display: "inline-block" }} /> Saídas
             </span>

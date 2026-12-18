@@ -3,7 +3,7 @@
 // Destino: src/components/layout/StatusConexao.tsx
 // Monitora (1) a internet do navegador, (2) o emissor de NF-e e (3) a SEFAZ.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { WifiOff, AlertTriangle, ServerOff } from "lucide-react";
+import { WifiOff, AlertTriangle, ServerOff, X } from "lucide-react";
 import { C } from "@/lib/constants";
 
 export type EstadoConexao = "verificando" | "sem-internet" | "emissor-fora" | "sefaz-fora" | "ok" | "simulado" | "indefinido";
@@ -77,43 +77,95 @@ export function StatusProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }
 
-// Faixa no topo da área de conteúdo. Só aparece quando há problema.
-export function FaixaStatus() {
-  const { estado, mensagem } = useConexao();
-  let cfg: { cor: string; bg: string; icone: ReactNode; titulo: string; texto: string } | null = null;
+// Aviso de problema (null quando está tudo bem). Usado pela faixa, pelo popup do celular e pela página de Alertas.
+export type AvisoConexao = { cor: string; bg: string; icone: ReactNode; titulo: string; texto: string; tone: "amber" | "red" };
 
+export function avisoDoEstado(estado: EstadoConexao, mensagem?: string): AvisoConexao | null {
   if (estado === "sem-internet") {
-    cfg = {
-      cor: C.red, bg: "rgba(248,113,113,0.14)", icone: <WifiOff size={18} />,
+    return {
+      cor: C.red, bg: "rgba(248,113,113,0.14)", icone: <WifiOff size={18} />, tone: "red",
       titulo: "Sem conexão com a internet",
       texto: mensagem ?? "Verifique sua rede. Você não conseguirá emitir notas nem salvar alterações até a conexão voltar.",
     };
-  } else if (estado === "emissor-fora") {
-    cfg = {
-      cor: C.amber, bg: "rgba(255,169,77,0.14)", icone: <ServerOff size={18} />,
+  }
+  if (estado === "emissor-fora") {
+    return {
+      cor: C.amber, bg: "rgba(255,169,77,0.14)", icone: <ServerOff size={18} />, tone: "amber",
       titulo: "Emissor de notas indisponível",
       texto: "Não foi possível falar com o emissor de NF-e. Você pode continuar usando o estoque, mas a emissão de notas está pausada.",
     };
-  } else if (estado === "sefaz-fora") {
-    cfg = {
-      cor: C.red, bg: "rgba(248,113,113,0.14)", icone: <AlertTriangle size={18} />,
+  }
+  if (estado === "sefaz-fora") {
+    return {
+      cor: C.red, bg: "rgba(248,113,113,0.14)", icone: <AlertTriangle size={18} />, tone: "red",
       titulo: "SEFAZ fora do ar",
       texto: "Perdemos a conexão com a SEFAZ. Evite emitir notas agora; se uma nota ficar pendente, consulte-a depois para não duplicar.",
     };
   }
-  if (!cfg) return null;
+  return null;
+}
+
+// Faixa no topo da área de conteúdo (computador). Só aparece quando há problema.
+export function FaixaStatus() {
+  const { estado, mensagem } = useConexao();
+  const aviso = avisoDoEstado(estado, mensagem);
+  if (!aviso) return null;
 
   return (
     <div role="alert" style={{
       position: "sticky", top: -28, zIndex: 50, margin: "-28px -32px 20px", padding: "12px 32px",
-      background: cfg.bg, borderBottom: `1px solid ${cfg.cor}`, backdropFilter: "blur(6px)",
+      background: aviso.bg, borderBottom: `1px solid ${aviso.cor}`, backdropFilter: "blur(6px)",
       display: "flex", alignItems: "center", gap: 12,
     }}>
-      <span style={{ color: cfg.cor, display: "flex" }}>{cfg.icone}</span>
+      <span style={{ color: aviso.cor, display: "flex" }}>{aviso.icone}</span>
       <div>
-        <p style={{ color: cfg.cor, fontSize: 14.5, fontWeight: 700, margin: 0 }}>{cfg.titulo}</p>
-        <p style={{ color: C.textSec, fontSize: 13, margin: "2px 0 0" }}>{cfg.texto}</p>
+        <p style={{ color: aviso.cor, fontSize: 14.5, fontWeight: 700, margin: 0 }}>{aviso.titulo}</p>
+        <p style={{ color: C.textSec, fontSize: 13, margin: "2px 0 0" }}>{aviso.texto}</p>
       </div>
+    </div>
+  );
+}
+
+// Popup do celular: aparece quando há problema e pode ser fechado.
+// Depois de fechado, não volta enquanto o MESMO problema continuar; se a conexão normalizar e cair de novo (ou mudar o tipo de problema), avisa outra vez.
+export function AvisoEmissorPopup() {
+  const { estado, mensagem } = useConexao();
+  const aviso = avisoDoEstado(estado, mensagem);
+  const temAviso = aviso !== null;
+  const [fechadoPara, setFechadoPara] = useState<EstadoConexao | null>(null);
+
+  useEffect(() => { if (!temAviso) setFechadoPara(null); }, [temAviso]);
+
+  if (!aviso || fechadoPara === estado) return null;
+
+  return (
+    <div role="alert" style={{
+      position: "fixed", left: 12, right: 12, bottom: 16, zIndex: 65,
+      background: C.sidebar, border: `1px solid ${aviso.cor}`, borderRadius: 14, padding: "14px 14px 12px",
+      boxShadow: "0 12px 40px rgba(0,0,0,0.55)",
+    }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+        <span style={{ color: aviso.cor, display: "flex", marginTop: 1 }}>{aviso.icone}</span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p style={{ color: aviso.cor, fontSize: 15, fontWeight: 700, margin: 0 }}>{aviso.titulo}</p>
+          <p style={{ color: C.textSec, fontSize: 13.5, lineHeight: 1.5, margin: "4px 0 0" }}>{aviso.texto}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setFechadoPara(estado)}
+          aria-label="Fechar aviso"
+          style={{ background: "transparent", border: "none", color: C.textMuted, cursor: "pointer", display: "flex", padding: 4 }}
+        >
+          <X size={18} />
+        </button>
+      </div>
+      <button
+        type="button"
+        onClick={() => setFechadoPara(estado)}
+        style={{ width: "100%", marginTop: 12, padding: "10px 12px", borderRadius: 10, border: `1px solid ${C.border}`, background: "rgba(255,255,255,0.04)", color: C.white, fontSize: 14, fontWeight: 600, cursor: "pointer" }}
+      >
+        Entendi
+      </button>
     </div>
   );
 }

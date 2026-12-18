@@ -241,7 +241,7 @@ function LinhaItem({ item, aberto, onToggle, termo }: { item: Item; aberto: bool
       </button>
 
       {aberto && (
-        <div style={{ padding: "2px 18px 18px 72px" }}>
+        <div style={{ padding: "2px 18px 18px clamp(18px, 9vw, 72px)" }}>
           {item.passos && (
             <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 10 }}>
               {item.passos.map((p, j) => (
@@ -292,7 +292,7 @@ export default function AjudaPage() {
       <Topbar titulo="Como Utilizar o Site" sub="Central de ajuda" />
 
       {/* Busca */}
-      <div style={{ borderRadius: 18, border: `1px solid ${C.border}`, padding: "26px 28px", marginBottom: 18, background: "linear-gradient(135deg,rgba(87,57,196,0.22),rgba(0,180,216,0.08))" }}>
+      <div style={{ borderRadius: 18, border: `1px solid ${C.border}`, padding: "clamp(16px, 4vw, 26px) clamp(16px, 4vw, 28px)", marginBottom: 18, background: "linear-gradient(135deg,rgba(87,57,196,0.22),rgba(0,180,216,0.08))" }}>
         <h2 style={{ color: C.white, fontSize: 22, fontWeight: 700, margin: "0 0 4px" }}>Como podemos ajudar?</h2>
         <p style={{ color: C.textSec, fontSize: 15.5, margin: "0 0 16px" }}>Busque por um assunto ou escolha um tema abaixo.</p>
         <div style={{ position: "relative" }}>

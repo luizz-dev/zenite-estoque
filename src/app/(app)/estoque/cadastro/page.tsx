@@ -172,7 +172,7 @@ export default function CadastrarItemPage() {
             <p style={{ color: C.textSec, fontSize: 14.5, lineHeight: 1.7, margin: "0 0 28px" }}>
               <strong style={{ color: C.white }}>{form.nome}</strong> foi adicionado ao estoque com o SKU <strong style={{ color: C.white }}>{form.sku}</strong> e já está disponível para emissão de NF-e.
             </p>
-            <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
+            <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
               <BtnGhost onClick={() => { setForm(FORM_VAZIO); setLinhas([linhaVazia()]); setStep(1); setSucesso(false); }}>Cadastrar outro produto</BtnGhost>
               <BtnPrimary icon={<Eye size={15} />} onClick={() => router.push("/estoque")}>Ver no Estoque</BtnPrimary>
             </div>
@@ -201,13 +201,13 @@ export default function CadastrarItemPage() {
                 }}>{done ? <Check size={14} /> : i + 1}</div>
                 {i < STEPS.length - 1 && <div style={{ flex: 1, height: 2, background: done ? "rgba(72,55,232,0.5)" : "rgba(255,255,255,0.07)" }} />}
               </div>
-              <p style={{ color: active ? C.purpleText : done ? C.cyanText : C.textMuted, fontSize: 14, fontWeight: 500, margin: "6px 0 0", textAlign: "center" }}>{s}</p>
+              <p className="zn-step-label" style={{ color: active ? C.purpleText : done ? C.cyanText : C.textMuted, fontSize: 14, fontWeight: 500, margin: "6px 0 0", textAlign: "center" }}>{s}</p>
             </div>
           );
         })}
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: 16, alignItems: "start" }}>
+      <div className="zn-grid-cadastro" style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: 16, alignItems: "start" }}>
         <Card>
           <div style={{ marginBottom: 20 }}>
             <h3 style={{ color: C.white, fontSize: 16, fontWeight: 700, margin: "0 0 4px" }}>{STEP_TITULOS[step - 1]}</h3>
@@ -216,7 +216,7 @@ export default function CadastrarItemPage() {
 
           <div key={step} className="zn-fade-step">
             {step === 1 && (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+              <div className="zn-grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
                 <div style={{ gridColumn: "1/-1" }}>
                   <FieldLabel>Nome do Produto <span style={{ color: C.red }}>*</span></FieldLabel>
                   <Input value={form.nome} onChange={(e) => set("nome", e.target.value)} placeholder="Ex: Vestido Midi Estampado" style={inputStyle} />
@@ -274,7 +274,7 @@ export default function CadastrarItemPage() {
             )}
 
             {step === 2 && (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+              <div className="zn-grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
                 <div style={{ gridColumn: "1/-1" }}>
                   <FieldLabel>Variações e estoque inicial <span style={{ color: C.red }}>*</span></FieldLabel>
                   <EditorVariacoes linhas={linhas} onChange={setLinhas} coresSugeridas={coresSugeridas} />
@@ -304,7 +304,7 @@ export default function CadastrarItemPage() {
                 </div>
 
                 {(form.precoCusto || form.precoVenda || totalQtd > 0) && (
-                  <div style={{ gridColumn: "1/-1", border: `1px solid ${C.border}`, background: "rgba(255,255,255,0.02)", borderRadius: 12, padding: 16, display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12 }}>
+                  <div className="zn-grid-3" style={{ gridColumn: "1/-1", border: `1px solid ${C.border}`, background: "rgba(255,255,255,0.02)", borderRadius: 12, padding: 16, display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12 }}>
                     {[
                       ["Margem Bruta", margemBruta ? `${margemBruta}%` : "—", margemBruta ? corMargem(+margemBruta) : C.textMuted],
                       ["Lucro por Un.", lucroUn || "—", C.white],
@@ -322,7 +322,7 @@ export default function CadastrarItemPage() {
 
             {step === 3 && (
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+                <div className="zn-grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
                   <div>
                     <FieldLabel>Fornecedor <span style={{ color: C.red }}>*</span></FieldLabel>
                     <Input value={form.fornecedor} onChange={(e) => set("fornecedor", e.target.value)} placeholder="Ex: Textil Bom Tecido Ltda." />

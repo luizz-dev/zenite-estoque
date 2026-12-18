@@ -52,7 +52,7 @@ function ModalConta({ contaEditando, onClose }: { contaEditando: ContaFixa | nul
   };
 
   return (
-    <ModalCentralizado onClose={onClose} maxWidth={4600} protegido>
+    <ModalCentralizado onClose={onClose} maxWidth={460} protegido>
         <Card>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
             <h3 style={{ color: C.white, fontSize: 16, fontWeight: 700, margin: 0 }}>{contaEditando ? "Editar Conta" : "Nova Conta / Despesa"}</h3>
@@ -77,7 +77,7 @@ function ModalConta({ contaEditando, onClose }: { contaEditando: ContaFixa | nul
             </div>
             <div>
               <FieldLabel>Tipo</FieldLabel>
-              <div style={{ display: "flex", gap: 8 }}>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 {([["fixa", "Fixa (todo mês)"], ["eventual", "Eventual"]] as const).map(([v, l]) => {
                   const active = form.tipo === v;
                   return (
@@ -169,7 +169,7 @@ export default function ContasFixasPage() {
     <div className="zn-page-enter">
       <Topbar titulo="Contas Fixas" sub="Despesas mensais do negócio" />
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 14, marginBottom: 16 }}>
+      <div className="zn-grid-3" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 14, marginBottom: 16 }}>
         <Card>
           <p style={{ color: C.textSec, fontSize: 14, margin: 0 }}>Total em Contas Fixas</p>
           <p style={{ color: C.white, fontSize: 26, fontWeight: 700, margin: "8px 0 0" }}>{brl(totalFixas)}</p>

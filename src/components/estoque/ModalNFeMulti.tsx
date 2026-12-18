@@ -146,7 +146,7 @@ export function ModalNFeMulti({ itensIniciais, vendaOrigem, buscaInicial, onClos
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {itens.map((i) => (
-                  <div key={i.variacaoId} style={{ display: "grid", gridTemplateColumns: "1.6fr 60px 90px 90px 32px", gap: 8, alignItems: "center", border: `1px solid ${C.border}`, borderRadius: 10, padding: "9px 10px" }}>
+                  <div key={i.variacaoId} className="zn-nfe-item" style={{ display: "grid", gridTemplateColumns: "1.6fr 60px 90px 90px 32px", gap: 8, alignItems: "center", border: `1px solid ${C.border}`, borderRadius: 10, padding: "9px 10px" }}>
                     <div style={{ minWidth: 0 }}>
                       <p style={{ color: C.white, fontSize: 14.5, fontWeight: 500, margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{i.nome}</p>
                       <p style={{ color: C.textMuted, fontSize: 13, margin: "1px 0 0" }}>SKU {i.sku} · NCM {i.ncm}</p>
@@ -175,7 +175,7 @@ export function ModalNFeMulti({ itensIniciais, vendaOrigem, buscaInicial, onClos
                 </button>
               ))}
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 10, marginBottom: 10, alignItems: "start" }}>
+            <div className="zn-grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 10, marginBottom: 10, alignItems: "start" }}>
               <div>
                 <Input
                   value={destinatario.doc}
@@ -207,7 +207,7 @@ export function ModalNFeMulti({ itensIniciais, vendaOrigem, buscaInicial, onClos
               <span style={{ color: C.textSec, fontSize: 13.5, display: "flex", alignItems: "center", gap: 5 }}><MapPin size={13} /> Entregar em endereço diferente</span>
             </label>
             {entregaDiferente && (
-              <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10 }}>
+              <div className="zn-grid-2" style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10 }}>
                 <Input value={endereco.logradouro} onChange={(e) => setEndereco((v) => ({ ...v, logradouro: e.target.value }))} placeholder="Rua / Avenida" />
                 <Input value={endereco.numero} onChange={(e) => setEndereco((v) => ({ ...v, numero: e.target.value }))} placeholder="Número" />
                 <Input value={endereco.bairro} onChange={(e) => setEndereco((v) => ({ ...v, bairro: e.target.value }))} placeholder="Bairro" />
@@ -221,7 +221,7 @@ export function ModalNFeMulti({ itensIniciais, vendaOrigem, buscaInicial, onClos
           <div style={{ height: 1, background: C.border }} />
 
           {/* Tributação + pagamento */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+          <div className="zn-grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
             <div>
               <FieldLabel>Tributação (CSOSN)</FieldLabel>
               <Select value={csosn} onChange={(e) => setCsosn(e.target.value)}>{CSOSN_OPTS.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</Select>
@@ -252,7 +252,7 @@ export function ModalNFeMulti({ itensIniciais, vendaOrigem, buscaInicial, onClos
           )}
         </div>
 
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 22px", borderTop: `1px solid ${C.border}` }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, padding: "14px 22px", borderTop: `1px solid ${C.border}` }}>
           <div>
             <p style={{ color: C.textMuted, fontSize: 13.5, margin: 0 }}>Total ({itens.length} item{itens.length !== 1 ? "s" : ""})</p>
             <p style={{ color: C.green, fontSize: 19, fontWeight: 700, margin: 0 }}>{brl(total)}</p>

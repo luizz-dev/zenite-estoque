@@ -7,6 +7,9 @@ import { useApp } from "@/context/AppContext";
 
 // Primeira letra do primeiro nome + primeira do segundo (se existir).
 // Sem segundo nome, usa as duas primeiras letras do primeiro nome mesmo.
+
+// src/components/layout/Topbar.tsx
+
 function iniciaisUsuario(nome?: string | null): string {
   const partes = (nome || "").trim().split(/\s+/).filter(Boolean);
   if (partes.length === 0) return "US";
@@ -17,9 +20,9 @@ function iniciaisUsuario(nome?: string | null): string {
 export function Topbar({ titulo, sub }: { titulo: string; sub?: string }) {
   const { naoLidas, usuario } = useApp();
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>
-      <div>
-        <h1 style={{ color: C.white, fontSize: 28, fontWeight: 700, margin: 0 }}>{titulo}</h1>
+    <div className="zn-desktop-only" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>
+      <div style={{ minWidth: 0 }}>
+        <h1 className="zn-titulo" style={{ color: C.white, fontSize: 28, fontWeight: 700, margin: 0 }}>{titulo}</h1>
         <p style={{ color: C.textMuted, fontSize: 16.5, margin: "4px 0 0", textTransform: "capitalize" }}>
           {sub || new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" })}
         </p>

@@ -48,7 +48,7 @@ export default function PerfilPage() {
     <div className="zn-page-enter">
       <Topbar titulo="Perfil & Configurações" />
 
-      <div style={{ display: "grid", gridTemplateColumns: "300px 1fr", gap: 14, alignItems: "start" }}>
+      <div className="zn-grid-perfil" style={{ display: "grid", gridTemplateColumns: "300px 1fr", gap: 14, alignItems: "start" }}>
         {/* Coluna esquerda — perfil do usuário e dados fiscais resumidos */}
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <Card style={{
@@ -152,7 +152,7 @@ export default function PerfilPage() {
               <LinhaAssinatura label="Forma de pagamento" valor={assinatura?.formaPagamento || "—"} />
             </div>
 
-            <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+              <div className="zn-botoes-linha" style={{ display: "flex", gap: 10, marginTop: 16 }}>
               <button onClick={() => setModalAssinatura("plano")} style={{
                 flex: 1, padding: "10px 14px", borderRadius: 10, border: `1px solid ${C.orange}`, background: "rgba(245,124,0,0.08)",
                 color: C.orange, fontSize: 13.5, fontWeight: 700, letterSpacing: "0.03em", cursor: "pointer", textTransform: "uppercase",
