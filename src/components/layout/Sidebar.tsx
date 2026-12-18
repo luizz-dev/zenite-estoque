@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  LayoutDashboard, Boxes, History, HelpCircle, User, ChevronDown, Bell, ShieldCheck, Wallet,
+  LayoutDashboard, Boxes, History, HelpCircle, User, ChevronDown, Bell, ShieldCheck, Wallet, FileSpreadsheet,
 } from "lucide-react";
 import { C } from "@/lib/constants";
 import { useApp } from "@/context/AppContext";
@@ -132,6 +132,7 @@ export function Sidebar({ aoNavegar }: { aoNavegar?: () => void }) {
         <NavItem href="/alertas" label="Alertas" icon={<Bell size={18} />} active={pathname === "/alertas"} badge={naoLidas} onClick={aoNavegar} />
         <NavItem href="/contas" label="Contas Fixas" icon={<Wallet size={18} />} active={pathname === "/contas"} onClick={aoNavegar} />
         <NavItem href="/historico" label="Histórico de Movimentações" icon={<History size={18} />} active={pathname === "/historico"} onClick={aoNavegar} />
+        <NavItem href="/contador" label="Exportar p/ Contador" icon={<FileSpreadsheet size={18} />} active={pathname === "/contador"} onClick={aoNavegar} />
         <NavItem href="/ajuda" label="Como Utilizar o Site" icon={<HelpCircle size={18} />} active={pathname === "/ajuda"} onClick={aoNavegar} />
         <NavItem href="/perfil" label="Perfil & Configurações" icon={<User size={18} />} active={pathname.startsWith("/perfil")} onClick={aoNavegar} />
       </nav>
