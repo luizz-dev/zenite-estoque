@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { obterUsuarioIdDaSessao } from "@/lib/auth/auth";
 import { PLANOS_ASSINATURA, PLANO_PADRAO, infoPlano } from "@/lib/constants";
+import { aplicarLimiteDeProdutos } from "@/lib/planos/limites";
 
 function calcularProximaCobranca(plano: string): Date {
   const d = new Date();
@@ -67,6 +68,7 @@ export async function PATCH(req: NextRequest) {
       where: { id: assinatura.id },
       data: { status: "ativa", proximaCobranca: calcularProximaCobranca(assinatura.plano) },
     });
+    await aplicarLimiteDeProdutos(prisma, usuarioId).catch(() => []);
     return NextResponse.json(atualizada);
   }
 
@@ -82,7 +84,9 @@ export async function PATCH(req: NextRequest) {
       where: { id: assinatura.id },
       data: { plano: infoDoPlano.v, valor: infoDoPlano.valor, status: "ativa", proximaCobranca: calcularProximaCobranca(infoDoPlano.v) },
     });
-    return NextResponse.json(atualizada);
+    // Plano com limite menor: arquiva os produtos de menor movimentação que passarem do limite.
+    const produtosArquivados = await aplicarLimiteDeProdutos(prisma, usuarioId).catch(() => [] as string[]);
+    return NextResponse.json({ ...atualizada, produtosArquivados });
   }
 
   return NextResponse.json({ erro: "Ação inválida." }, { status: 400 });

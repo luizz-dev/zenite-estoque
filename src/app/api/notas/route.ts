@@ -7,6 +7,7 @@ import { descreverVariacao, obterVariacao, sincronizarQuantidadeProduto } from "
 import { avaliarInconsistenciaFiscal } from "@/lib/fiscal/fiscal";
 import { brl } from "@/lib/utils";
 import type { NovaNotaPayload } from "@/lib/types";
+import { ambienteDaEmissao, verificarLimiteNota, avisarUsoPlano } from "@/lib/planos/limites";
 
 export async function GET() {
   const usuarioId = await obterUsuarioIdDaSessao();
@@ -114,6 +115,11 @@ export async function POST(req: NextRequest) {
         throw new Error("Consulte o CEP fiscal para obter o endereço e o código municipal IBGE.");
       }
 
+      // Limite mensal de notas do plano (cota de notas reais ou de teste, conforme o ambiente).
+      const ambiente = ambienteDaEmissao();
+      const limiteNota = await verificarLimiteNota(tx, usuarioId, ambiente);
+      if (limiteNota) throw new Error(limiteNota);
+
       const ultimasNotas = await tx.notaFiscal.findMany({ where: { usuarioId }, select: { numero: true } });
       const numero = proximoNumeroNota(ultimasNotas.map((n) => n.numero));
 
@@ -212,6 +218,7 @@ export async function POST(req: NextRequest) {
           formaPagamento: payload.formaPagamento,
           valorTotal: Math.round(total * 100) / 100,
           statusFiscal,
+          ambiente,
           motivoRejeicao: statusFiscal !== "autorizada" ? (fiscal.motivo || "NF-e não autorizada") : null,
           chaveAcesso: fiscal.chaveAcesso || null,
           protocolo: fiscal.protocolo || null,
@@ -276,6 +283,8 @@ export async function POST(req: NextRequest) {
 
           return nota;
     }, { maxWait: 10000, timeout: 60000 });
+
+    await avisarUsoPlano(prisma, usuarioId).catch(() => {});
 
     return NextResponse.json({
       ...resultado,

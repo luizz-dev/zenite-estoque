@@ -48,7 +48,7 @@ interface AppContextValue {
   editarConta: (id: string, dados: Partial<ContaFixa>) => Promise<void>;
   excluirConta: (id: string) => Promise<void>;
 
-  trocarPlano: (plano: PlanoAssinatura) => Promise<{ ok: boolean; erro?: string }>;
+  trocarPlano: (plano: PlanoAssinatura) => Promise<{ ok: boolean; erro?: string; arquivados?: string[] }>;
   cancelarAssinatura: () => Promise<{ ok: boolean; erro?: string }>;
   reativarAssinatura: () => Promise<{ ok: boolean; erro?: string }>;
 }
@@ -253,9 +253,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const trocarPlano: AppContextValue["trocarPlano"] = async (plano) => {
     try {
-      const atualizada = await fetchJson<Assinatura>("/api/assinatura", { method: "PATCH", body: JSON.stringify({ acao: "trocar-plano", plano }) });
-      setAssinatura(atualizada);
-      return { ok: true };
+      const atualizada = await fetchJson<Assinatura & { produtosArquivados?: string[] }>("/api/assinatura", { method: "PATCH", body: JSON.stringify({ acao: "trocar-plano", plano }) });
+      const { produtosArquivados, ...assinaturaNova } = atualizada;
+      setAssinatura(assinaturaNova as Assinatura);
+      if (produtosArquivados?.length) {
+        // O servidor arquivou produtos para caber no limite do novo plano: atualiza produtos e alertas.
+        recarregarProdutos();
+        fetchJson<Notificacao[]>("/api/notificacoes").then(setNotificacoes).catch(() => {});
+      }
+      return { ok: true, arquivados: produtosArquivados ?? [] };
     } catch (e) {
       return { ok: false, erro: e instanceof Error ? e.message : "Erro ao trocar de plano." };
     }

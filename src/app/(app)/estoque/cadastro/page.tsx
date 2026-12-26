@@ -15,6 +15,8 @@ import { EditorVariacoes, linhaVazia, linhasParaEntrada, validarLinhas, type Lin
 import { rotuloVariacao } from "@/lib/estoque/variacoes";
 import { CampoNcm } from "@/components/estoque/CampoNcm";
 import { ncmValido, MSG_NCM_INVALIDO } from "@/lib/fiscal/ncm";
+import { useUsoPlano } from "@/lib/planos/useUsoPlano";
+import { FaixaLimiteProdutos } from "@/components/perfil/UsoDoPlano";
 
 const FORM_VAZIO = { nome: "", sku: "", categoria: "", unidade: "UN", quantidadeMinima: "8", precoCusto: "", precoVenda: "", fornecedor: "", ncm: "", descricao: "" };
 const STEPS = ["Identificação", "Precificação", "Detalhes", "Revisão"];
@@ -66,6 +68,8 @@ export default function CadastrarItemPage() {
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [sucesso, setSucesso] = useState(false);
+  const { uso, recarregar: recarregarUso } = useUsoPlano();
+  const limiteProdutosAtingido = !!uso && uso.produtos.usado >= uso.produtos.limite;
 
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -152,6 +156,7 @@ export default function CadastrarItemPage() {
         fornecedor: form.fornecedor, ncm: form.ncm, descricao: form.descricao,
       });
       setSucesso(true);
+      recarregarUso();
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Erro ao cadastrar o produto.");
     } finally {
@@ -185,6 +190,8 @@ export default function CadastrarItemPage() {
   return (
     <div className="zn-page-enter">
       <Topbar titulo="Cadastrar Itens" sub="Estoque › Cadastrar Itens" />
+
+      <FaixaLimiteProdutos uso={uso} />
 
       {/* Stepper */}
       <div style={{ display: "flex", alignItems: "center", marginBottom: 22 }}>
@@ -413,8 +420,8 @@ export default function CadastrarItemPage() {
               ))}
             </div>
             {step < 4
-              ? <BtnPrimary onClick={avancar}>Próximo →</BtnPrimary>
-              : <BtnPrimary icon={<Plus size={15} />} onClick={salvar} disabled={salvando}>{salvando ? "Cadastrando..." : "Cadastrar Produto"}</BtnPrimary>}
+              ? <BtnPrimary onClick={avancar} disabled={limiteProdutosAtingido}>Próximo →</BtnPrimary>
+              : <BtnPrimary icon={<Plus size={15} />} onClick={salvar} disabled={salvando || limiteProdutosAtingido}>{salvando ? "Cadastrando..." : "Cadastrar Produto"}</BtnPrimary>}
           </div>
         </Card>
 

@@ -11,6 +11,7 @@ import { Topbar } from "@/components/layout/Topbar";
 import { useApp } from "@/context/AppContext";
 import { ModalAssinatura } from "@/components/perfil/ModalAssinatura";
 import { ModalEditarNome } from "@/components/perfil/ModalEditarNome";
+import { UsoDoPlano } from "@/components/perfil/UsoDoPlano";
 import { PageLoading } from "@/components/ui/Loading";
 
 function LinhaAssinatura({ label, valor, corValor }: { label: string; valor: string; corValor?: string }) {
@@ -152,7 +153,9 @@ export default function PerfilPage() {
               <LinhaAssinatura label="Forma de pagamento" valor={assinatura?.formaPagamento || "—"} />
             </div>
 
-              <div className="zn-botoes-linha" style={{ display: "flex", gap: 10, marginTop: 16 }}>
+            <UsoDoPlano key={assinatura?.plano} aoMudarPlano={() => setModalAssinatura("plano")} />
+
+            <div className="zn-botoes-linha" style={{ display: "flex", gap: 10, marginTop: 16 }}>
               <button onClick={() => setModalAssinatura("plano")} style={{
                 flex: 1, padding: "10px 14px", borderRadius: 10, border: `1px solid ${C.orange}`, background: "rgba(245,124,0,0.08)",
                 color: C.orange, fontSize: 13.5, fontWeight: 700, letterSpacing: "0.03em", cursor: "pointer", textTransform: "uppercase",

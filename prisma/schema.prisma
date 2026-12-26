@@ -127,6 +127,9 @@ model NotaFiscal {
   movimentacaoOrigemId String?
   // Última consulta de situação na SEFAZ (evita consultar a mesma nota várias vezes seguidas)
   consultadaEm     DateTime?
+  // "teste" ou "real": define em qual cota mensal do plano a nota conta (ver src/lib/planos/limites.ts).
+  // As notas que já existem ficam como "teste".
+  ambiente         String   @default("teste")
   
 
   itens         ItemNotaFiscal[]

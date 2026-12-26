@@ -5,6 +5,7 @@ import { obterUsuarioIdDaSessao } from "@/lib/auth/auth";
 import { gerarSkuVariacao, validarVariacoes } from "@/lib/estoque/variacoes";
 import { normalizarNcm, ncmValido, MSG_NCM_INVALIDO } from "@/lib/fiscal/ncm";
 import { comVariacoesOrdenadas, garantirVariacoes, sincronizarQuantidadeProduto } from "@/lib/estoque/estoque-server";
+import { verificarLimiteProduto } from "@/lib/planos/limites";
 
 interface Params { params: Promise<{ id: string }> }
 
@@ -117,6 +118,15 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   const { arquivado } = await req.json();
   if (typeof arquivado !== "boolean") {
     return NextResponse.json({ erro: "Informe se o produto deve ser arquivado." }, { status: 400 });
+  }
+
+  // Desarquivar volta a contar no limite de produtos do plano.
+  if (!arquivado) {
+    const atual = await prisma.produto.findFirst({ where: { id, usuarioId }, select: { arquivado: true } });
+    if (atual?.arquivado) {
+      const limite = await verificarLimiteProduto(prisma, usuarioId);
+      if (limite) return NextResponse.json({ erro: limite }, { status: 403 });
+    }
   }
 
   const resultado = await prisma.produto.updateMany({ where: { id, usuarioId }, data: { arquivado } });
