@@ -6,6 +6,7 @@ import { gerarSkuVariacao, validarVariacoes } from "@/lib/estoque/variacoes";
 import { normalizarNcm, ncmValido, MSG_NCM_INVALIDO } from "@/lib/fiscal/ncm";
 import { comVariacoesOrdenadas, garantirVariacoes } from "@/lib/estoque/estoque-server";
 import { garantirAvisoDadosFiscais } from "@/lib/notificacoes/avisos";
+import { verificarLimiteProduto, avisarUsoPlano } from "@/lib/planos/limites";
 
 export async function GET() {
   const usuarioId = await obterUsuarioIdDaSessao();
@@ -25,6 +26,10 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const usuarioId = await obterUsuarioIdDaSessao();
   if (!usuarioId) return NextResponse.json({ erro: "Não autenticado." }, { status: 401 });
+
+  // Limite de produtos do plano (Lite: 50 | Zênite: 500)
+  const limiteProduto = await verificarLimiteProduto(prisma, usuarioId);
+  if (limiteProduto) return NextResponse.json({ erro: limiteProduto }, { status: 403 });
 
   const dados = await req.json();
   if (!dados.nome?.trim() || !dados.sku?.trim() || !dados.ncm?.trim()) {
@@ -83,6 +88,7 @@ export async function POST(req: NextRequest) {
     });
 
     await garantirAvisoDadosFiscais(usuarioId).catch(() => {});
+    await avisarUsoPlano(prisma, usuarioId).catch(() => {});
 
     return NextResponse.json(comVariacoesOrdenadas(produto), { status: 201 });
   } catch {

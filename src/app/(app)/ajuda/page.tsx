@@ -172,7 +172,7 @@ const ITENS: Item[] = [
   // ----- Conta e plano -----
   {
     id: "planos", categoria: "Conta e plano", icon: <CreditCard size={20} />, titulo: "Qual a diferença entre Zênite Lite e Zênite?",
-    resposta: "O Zênite Lite custa R$ 29,90 por mês e o Zênite, R$ 79,90 por mês. No plano anual você ganha 10% de desconto. Nesta fase de testes, os dois planos têm os mesmos recursos; os limites de cada um serão definidos mais adiante.",
+    resposta: "O Zênite Lite custa R$ 29,90 por mês e o Zênite, R$ 79,90 por mês. No plano anual você ganha 10% de desconto. O Zênite Lite inclui até 50 produtos, 1 NF-e real e 20 NF-e de teste por mês. O Zênite inclui até 500 produtos, 100 NF-e reais e 100 NF-e de teste por mês, além da exportação para o contador. As cotas de notas renovam todo dia 1º.",
     chaves: "plano preco valor mensal anual desconto lite assinatura",
   },
   {
