@@ -8,13 +8,54 @@ import { avaliarInconsistenciaFiscal } from "@/lib/fiscal/fiscal";
 import { brl } from "@/lib/utils";
 import type { NovaNotaPayload } from "@/lib/types";
 import { ambienteDaEmissao, verificarLimiteNota, avisarUsoPlano } from "@/lib/planos/limites";
+import { Prisma } from "@prisma/client";
 
-export async function GET() {
+const STATUS_VALIDOS = ["autorizada", "pendente", "rejeitada", "cancelada"];
+
+function dataValida(v: string | null): Date | null {
+  if (!v) return null;
+  const d = new Date(v);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+// Parâmetros opcionais: q (busca), status, de/ate (período, ISO; "ate" é exclusivo).
+export async function GET(req: NextRequest) {
   const usuarioId = await obterUsuarioIdDaSessao();
   if (!usuarioId) return NextResponse.json({ erro: "Não autenticado." }, { status: 401 });
 
+  const sp = req.nextUrl.searchParams;
+  const q = (sp.get("q") ?? "").trim().slice(0, 100);
+  const status = sp.get("status") ?? "";
+  const de = dataValida(sp.get("de"));
+  const ate = dataValida(sp.get("ate"));
+
+  const where: Prisma.NotaFiscalWhereInput = { usuarioId };
+  if (STATUS_VALIDOS.includes(status)) where.statusFiscal = status;
+  if (de || ate) where.emitidaEm = { ...(de ? { gte: de } : {}), ...(ate ? { lt: ate } : {}) };
+
+  if (q) {
+    const digitos = q.replace(/\D/g, "");
+    const ou: Prisma.NotaFiscalWhereInput[] = [
+      { destinatarioNome: { contains: q, mode: "insensitive" } },
+      { destinatarioDoc: { contains: q } },
+      { itens: { some: { OR: [{ nome: { contains: q, mode: "insensitive" } }, { sku: { contains: q, mode: "insensitive" } }] } } },
+    ];
+    // Número da nota: "12", "#12" ou "00012".
+    if (/^#?\s*\d{1,9}$/.test(q)) ou.push({ numero: Number(digitos) });
+    // Chave de acesso (44 dígitos): aceita um pedaço, desde que tenha ao menos 6 dígitos.
+    if (digitos.length >= 6) ou.push({ chaveAcesso: { contains: digitos } });
+    // CPF/CNPJ digitado só com números acha o documento mesmo que esteja salvo com máscara.
+    if (digitos.length >= 3) {
+      const ids = await prisma.$queryRaw<{ id: string }[]>(
+        Prisma.sql`SELECT id FROM notas_fiscais WHERE "usuarioId" = ${usuarioId} AND regexp_replace("destinatarioDoc", '[^0-9]', '', 'g') LIKE ${"%" + digitos + "%"}`
+      );
+      if (ids.length) ou.push({ id: { in: ids.map((i) => i.id) } });
+    }
+    where.OR = ou;
+  }
+
   const notas = await prisma.notaFiscal.findMany({
-    where: { usuarioId },
+    where,
     include: { itens: true, eventos: { orderBy: [{ criadoEm: "asc" }] } },
     orderBy: { emitidaEm: "desc" },
   });
