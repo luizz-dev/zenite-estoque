@@ -22,6 +22,7 @@ const ITENS_POR_PAGINA = 10;
 const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 type Periodo = { ano: number; mes: number }; // mes: 0 = janeiro ... 11 = dezembro
 type FiltroStatus = "todos" | StatusFiscal;
+type Sugestao = { grupo: "Notas" | "Clientes" | "Produtos"; texto: string; rotulo: string };
 
 type Evento =
   | { tipo: "entrada" | "saida"; id: string; item: string; qtd: number; motivo?: string | null; observacao?: string | null; data: string; valor?: number | null; notaId?: string | null; mov: Movimentacao }
@@ -53,6 +54,11 @@ export default function HistoricoPage() {
   const [erroBusca, setErroBusca] = useState(false);
   const buscaAtiva = buscaAplicada.length > 0 || statusNota !== "todos";
 
+  // Autocomplete da pesquisa
+  const [sugestoes, setSugestoes] = useState<Sugestao[]>([]);
+  const [sugestoesAbertas, setSugestoesAbertas] = useState(false);
+  const [indiceSugestao, setIndiceSugestao] = useState(-1);
+
   const mudarPeriodo = (p: Periodo | null) => {
     setPeriodo(p);
     setPagina(1);
@@ -65,6 +71,32 @@ export default function HistoricoPage() {
       setPagina(1);
     }, 350);
     return () => clearTimeout(t);
+  }, [busca]);
+
+  // Busca sugestões (notas, clientes, produtos) enquanto o usuário digita.
+  useEffect(() => {
+    const termo = busca.trim();
+    if (termo.length < 2) { setSugestoes([]); return; }
+    const ctrl = new AbortController();
+    const t = setTimeout(() => {
+      fetch(`/api/notas/sugestoes?q=${encodeURIComponent(termo)}`, { signal: ctrl.signal })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (!j) return;
+          const lista: Sugestao[] = [
+            ...(j.notas as { numero: number; cliente: string }[]).map((n) => {
+              const num = `#${String(n.numero).padStart(5, "0")}`;
+              return { grupo: "Notas" as const, texto: num, rotulo: `NF-e ${num} · ${n.cliente}` };
+            }),
+            ...(j.clientes as string[]).map((c) => ({ grupo: "Clientes" as const, texto: c, rotulo: c })),
+            ...(j.produtos as string[]).map((p) => ({ grupo: "Produtos" as const, texto: p, rotulo: p })),
+          ];
+          setSugestoes(lista);
+          setIndiceSugestao(-1);
+        })
+        .catch(() => {});
+    }, 250);
+    return () => { clearTimeout(t); ctrl.abort(); };
   }, [busca]);
 
   // Consulta o servidor quando há texto ou status escolhido. Refaz a consulta se o mês mudar
@@ -104,7 +136,20 @@ export default function HistoricoPage() {
     setBusca("");
     setBuscaAplicada("");
     setStatusNota("todos");
+    setSugestoes([]);
+    setSugestoesAbertas(false);
     setPagina(1);
+  };
+
+  // Escolher uma sugestão aplica a pesquisa na hora.
+  const escolherSugestao = (s: Sugestao) => {
+    setBusca(s.texto);
+    setBuscaAplicada(s.texto);
+    setSugestoes([]);
+    setSugestoesAbertas(false);
+    setIndiceSugestao(-1);
+    setPagina(1);
+    if (filtro === "entrada" || filtro === "saida") setFiltro("nfe");
   };
 
   const consultarNota = async (id: string) => {
@@ -216,9 +261,28 @@ export default function HistoricoPage() {
             <input
               type="text"
               value={busca}
-              onChange={(e) => { setBusca(e.target.value); if (e.target.value.trim() && (filtro === "entrada" || filtro === "saida")) setFiltro("nfe"); }}
+              onChange={(e) => {
+                setBusca(e.target.value);
+                setSugestoesAbertas(true);
+                if (e.target.value.trim() && (filtro === "entrada" || filtro === "saida")) setFiltro("nfe");
+              }}
+              onFocus={() => setSugestoesAbertas(true)}
+              onBlur={() => setSugestoesAbertas(false)}
+              onKeyDown={(e) => {
+                const aberta = sugestoesAbertas && sugestoes.length > 0;
+                if (e.key === "ArrowDown" && aberta) { e.preventDefault(); setIndiceSugestao((i) => (i + 1) % sugestoes.length); }
+                else if (e.key === "ArrowUp" && aberta) { e.preventDefault(); setIndiceSugestao((i) => (i <= 0 ? sugestoes.length - 1 : i - 1)); }
+                else if (e.key === "Enter") {
+                  e.preventDefault();
+                  if (aberta && indiceSugestao >= 0) escolherSugestao(sugestoes[indiceSugestao]);
+                  else { setBuscaAplicada(busca.trim()); setSugestoesAbertas(false); setPagina(1); }
+                }
+                else if (e.key === "Escape") setSugestoesAbertas(false);
+              }}
               placeholder="Pesquisar nota: número, cliente, CPF/CNPJ, produto ou chave"
               aria-label="Pesquisar notas fiscais"
+              aria-autocomplete="list"
+              autoComplete="off"
               maxLength={100}
               style={{
                 width: "100%", boxSizing: "border-box", background: C.cardInner, border: `1px solid ${C.border}`, borderRadius: 9,
@@ -230,6 +294,33 @@ export default function HistoricoPage() {
                 position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", background: "none", border: "none",
                 color: C.textMuted, cursor: "pointer", display: "flex", padding: 4,
               }}><X size={16} /></button>
+            )}
+
+            {sugestoesAbertas && sugestoes.length > 0 && busca.trim().length >= 2 && (
+              <div role="listbox" style={{
+                position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, zIndex: 30, background: C.card,
+                border: `1px solid ${C.border}`, borderRadius: 10, boxShadow: "0 12px 30px rgba(0,0,0,0.45)",
+                padding: 6, maxHeight: 320, overflowY: "auto",
+              }}>
+                {sugestoes.map((s, i) => (
+                  <div key={`${s.grupo}-${s.texto}`}>
+                    {(i === 0 || sugestoes[i - 1].grupo !== s.grupo) && (
+                      <p style={{ color: C.textMuted, fontSize: 12, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", margin: i === 0 ? "4px 8px 4px" : "10px 8px 4px" }}>{s.grupo}</p>
+                    )}
+                    <div
+                      role="option"
+                      aria-selected={i === indiceSugestao}
+                      onMouseDown={(e) => { e.preventDefault(); escolherSugestao(s); }}
+                      onMouseEnter={() => setIndiceSugestao(i)}
+                      style={{
+                        padding: "8px 10px", borderRadius: 8, cursor: "pointer", fontSize: 14.5, color: C.white,
+                        background: i === indiceSugestao ? "rgba(72,55,232,0.25)" : "transparent",
+                        whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+                      }}
+                    >{s.rotulo}</div>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
           <select
