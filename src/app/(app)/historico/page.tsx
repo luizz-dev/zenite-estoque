@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Filter, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, FileText, Printer } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Filter, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, FileText, Printer, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { C, STATUS_FISCAL_INFO } from "@/lib/constants";
 import { FORMAS_PAGAMENTO } from "@/lib/constants";
@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Topbar } from "@/components/layout/Topbar";
 import { useApp } from "@/context/AppContext";
-import type { StatusFiscal, EventoNota } from "@/lib/types";
+import type { StatusFiscal, EventoNota, NotaFiscal } from "@/lib/types";
 import { ModalEventoNota } from "@/components/notas/ModalEventoNota";
 import { dentroDoPrazoDeCancelamento, limiteCancelamento } from "@/lib/notas/regras";
 import { PageLoading } from "@/components/ui/Loading";
@@ -21,6 +21,7 @@ import type { Movimentacao } from "@/lib/types";
 const ITENS_POR_PAGINA = 10;
 const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 type Periodo = { ano: number; mes: number }; // mes: 0 = janeiro ... 11 = dezembro
+type FiltroStatus = "todos" | StatusFiscal;
 
 type Evento =
   | { tipo: "entrada" | "saida"; id: string; item: string; qtd: number; motivo?: string | null; observacao?: string | null; data: string; valor?: number | null; notaId?: string | null; mov: Movimentacao }
@@ -43,8 +44,66 @@ export default function HistoricoPage() {
   // Abre no mês atual. null = todos os períodos.
   const [periodo, setPeriodo] = useState<Periodo | null>({ ano: hoje.getFullYear(), mes: hoje.getMonth() });
 
+  // Pesquisa de notas (feita no servidor): texto digitado, texto já aplicado (após uma pausa) e status.
+  const [busca, setBusca] = useState("");
+  const [buscaAplicada, setBuscaAplicada] = useState("");
+  const [statusNota, setStatusNota] = useState<FiltroStatus>("todos");
+  const [resultadoBusca, setResultadoBusca] = useState<NotaFiscal[] | null>(null);
+  const [buscando, setBuscando] = useState(false);
+  const [erroBusca, setErroBusca] = useState(false);
+  const buscaAtiva = buscaAplicada.length > 0 || statusNota !== "todos";
+
   const mudarPeriodo = (p: Periodo | null) => {
     setPeriodo(p);
+    setPagina(1);
+  };
+
+  // Espera o usuário parar de digitar antes de consultar o servidor.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setBuscaAplicada(busca.trim());
+      setPagina(1);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [busca]);
+
+  // Consulta o servidor quando há texto ou status escolhido. Refaz a consulta se o mês mudar
+  // ou se as notas do sistema forem recarregadas (ex.: depois de cancelar uma nota).
+  useEffect(() => {
+    if (!buscaAtiva) {
+      setResultadoBusca(null);
+      setErroBusca(false);
+      setBuscando(false);
+      return;
+    }
+    const ctrl = new AbortController();
+    setBuscando(true);
+    setErroBusca(false);
+    const params = new URLSearchParams();
+    if (buscaAplicada) params.set("q", buscaAplicada);
+    if (statusNota !== "todos") params.set("status", statusNota);
+    if (periodo) {
+      params.set("de", new Date(periodo.ano, periodo.mes, 1).toISOString());
+      params.set("ate", new Date(periodo.ano, periodo.mes + 1, 1).toISOString());
+    }
+    fetch(`/api/notas?${params.toString()}`, { signal: ctrl.signal })
+      .then(async (r) => {
+        if (!r.ok) throw new Error("falha");
+        setResultadoBusca(await r.json());
+      })
+      .catch((e) => {
+        if (e?.name !== "AbortError") setErroBusca(true);
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) setBuscando(false);
+      });
+    return () => ctrl.abort();
+  }, [buscaAtiva, buscaAplicada, statusNota, periodo, notas]);
+
+  const limparBusca = () => {
+    setBusca("");
+    setBuscaAplicada("");
+    setStatusNota("todos");
     setPagina(1);
   };
 
@@ -67,17 +126,21 @@ export default function HistoricoPage() {
   const handleFiltro = (novo: "todos" | "entrada" | "saida" | "nfe") => {
     setFiltro(novo);
     setPagina(1); // volta pra primeira página sempre que o filtro muda
+    // A pesquisa é só de notas fiscais: ao olhar entradas ou saídas, ela é limpa.
+    if (novo === "entrada" || novo === "saida") limparBusca();
   };
 
   const eventos: Evento[] = useMemo(() => {
-    const movs: Evento[] = movimentacoes.map((m) => ({ tipo: m.tipo, id: m.id, item: m.item, qtd: m.quantidade, motivo: m.motivo, observacao: m.observacao, data: m.data, valor: m.valor, notaId: m.notaId, mov: m }));
-    const nfes: Evento[] = notas.map((n) => ({
+    // Com pesquisa ativa, a lista mostra só as notas devolvidas pelo servidor.
+    const movs: Evento[] = buscaAtiva ? [] : movimentacoes.map((m) => ({ tipo: m.tipo, id: m.id, item: m.item, qtd: m.quantidade, motivo: m.motivo, observacao: m.observacao, data: m.data, valor: m.valor, notaId: m.notaId, mov: m }));
+    const fonteNotas: NotaFiscal[] = buscaAtiva ? (resultadoBusca ?? []) : notas;
+    const nfes: Evento[] = fonteNotas.map((n) => ({
       tipo: "nfe", id: n.id, numero: n.numero, itens: n.itens, valorTotal: n.valorTotal,
       destinatarioNome: n.destinatarioNome, destinatarioDoc: n.destinatarioDoc, destinatarioUf: n.destinatarioUf,
       formaPagamento: n.formaPagamento, statusFiscal: n.statusFiscal, motivoRejeicao: n.motivoRejeicao, temDanfe: n.temDanfe, autorizadaEm: n.autorizadaEm, eventos: n.eventos, emitidaEm: n.emitidaEm, data: n.emitidaEm,
     }));
     return [...movs, ...nfes].sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
-  }, [movimentacoes, notas]);
+  }, [movimentacoes, notas, buscaAtiva, resultadoBusca]);
 
   // Anos disponíveis no seletor: do ano do evento mais antigo até o ano atual.
   const anosDisponiveis = useMemo(() => {
@@ -128,6 +191,8 @@ export default function HistoricoPage() {
 
   const infoTipo = { entrada: { label: "Entrada de Item", color: C.green, dot: "#4ADE80" }, saida: { label: "Saída de Item", color: C.cyanText, dot: C.cyan }, nfe: { label: "NF-e Emitida", color: C.purpleText, dot: C.purple1 } };
 
+  const statusOpcoes: [FiltroStatus, string][] = [["todos", "Todos os status"], ["autorizada", "Autorizada"], ["pendente", "Pendente"], ["rejeitada", "Rejeitada"], ["cancelada", "Cancelada"]];
+
   return (
     <div>
       <Topbar titulo="Histórico de Movimentações" />
@@ -143,6 +208,48 @@ export default function HistoricoPage() {
             ))}
           </div>
         </div>
+
+        {/* Pesquisa de notas fiscais: número, cliente, CPF/CNPJ, produto ou chave de acesso. */}
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginBottom: 14 }}>
+          <div style={{ position: "relative", flex: "1 1 260px", minWidth: 0 }}>
+            <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: C.textMuted, display: "flex", pointerEvents: "none" }}><Search size={17} /></span>
+            <input
+              type="text"
+              value={busca}
+              onChange={(e) => { setBusca(e.target.value); if (e.target.value.trim() && (filtro === "entrada" || filtro === "saida")) setFiltro("nfe"); }}
+              placeholder="Pesquisar nota: número, cliente, CPF/CNPJ, produto ou chave"
+              aria-label="Pesquisar notas fiscais"
+              maxLength={100}
+              style={{
+                width: "100%", boxSizing: "border-box", background: C.cardInner, border: `1px solid ${C.border}`, borderRadius: 9,
+                padding: "9px 36px 9px 38px", fontSize: 14.5, color: C.white, outline: "none",
+              }}
+            />
+            {busca && (
+              <button type="button" onClick={limparBusca} aria-label="Limpar pesquisa" style={{
+                position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", background: "none", border: "none",
+                color: C.textMuted, cursor: "pointer", display: "flex", padding: 4,
+              }}><X size={16} /></button>
+            )}
+          </div>
+          <select
+            value={statusNota}
+            onChange={(e) => { setStatusNota(e.target.value as FiltroStatus); setPagina(1); if (e.target.value !== "todos" && (filtro === "entrada" || filtro === "saida")) setFiltro("nfe"); }}
+            style={{ ...estiloSeletor, opacity: 1, padding: "9px 10px" }}
+            aria-label="Filtrar notas por status"
+          >
+            {statusOpcoes.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+        </div>
+        {buscaAtiva && (
+          <p style={{ color: C.textMuted, fontSize: 13.5, margin: "-4px 0 14px" }}>
+            {buscando && resultadoBusca === null
+              ? "Buscando notas…"
+              : erroBusca
+                ? "Não foi possível pesquisar agora. Tente novamente."
+                : `${exibidos.length} nota${exibidos.length === 1 ? "" : "s"} encontrada${exibidos.length === 1 ? "" : "s"}${periodo ? ` em ${MESES[periodo.mes]} de ${periodo.ano}` : " em todos os períodos"}. A pesquisa mostra só notas fiscais.`}
+          </p>
+        )}
 
         {/* Filtro por mês/ano: o ano faz parte do filtro, então o mesmo mês de anos diferentes não se mistura. */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 22 }}>
@@ -166,7 +273,10 @@ export default function HistoricoPage() {
         <div style={{ display: "flex", flexDirection: "column" }}>
           {exibidosPagina.length === 0 && (
             <p style={{ color: C.textMuted, fontSize: 15, textAlign: "center", padding: "30px 0" }}>
-              {periodo ? `Nenhuma movimentação em ${MESES[periodo.mes]} de ${periodo.ano}${filtro !== "todos" ? " para esse filtro" : ""}.` : "Nenhuma movimentação para esse filtro."}
+              {buscaAtiva
+                ? (buscando ? "Buscando notas…" : `Nenhuma nota fiscal encontrada${buscaAplicada ? ` para ${"\u201C"}${buscaAplicada}${"\u201D"}` : ""}${periodo ? ` em ${MESES[periodo.mes]} de ${periodo.ano}` : ""}.`)
+                : periodo ? `Nenhuma movimentação em ${MESES[periodo.mes]} de ${periodo.ano}${filtro !== "todos" ? " para esse filtro" : ""}.` : "Nenhuma movimentação para esse filtro."}
+              {buscaAtiva && !buscando && <> <button type="button" onClick={limparBusca} style={{ background: "none", border: "none", color: C.purpleText, cursor: "pointer", fontSize: 15, textDecoration: "underline" }}>Limpar pesquisa</button></>}
               {periodo && <> <button type="button" onClick={() => mudarPeriodo(null)} style={{ background: "none", border: "none", color: C.purpleText, cursor: "pointer", fontSize: 15, textDecoration: "underline" }}>Ver todos os períodos</button></>}
             </p>
           )}
@@ -194,6 +304,9 @@ export default function HistoricoPage() {
                       <p style={{ color: info.color, fontSize: 14.5, fontWeight: 500, margin: "2px 0 0" }}>
                         {info.label}{isNfe && ` · ${brl(ev.valorTotal)}`}{!isNfe && ev.motivo && ` · ${ev.motivo}`}
                       </p>
+                      {isNfe && buscaAtiva && (
+                        <p style={{ color: C.textSec, fontSize: 13.5, margin: "3px 0 0" }}>{ev.destinatarioNome}</p>
+                      )}
                       {!isNfe && ev.motivo === MOTIVO_VENDA && ev.valor != null && (
                         <p style={{ color: C.textSec, fontSize: 13.5, margin: "3px 0 0", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                           Valor da venda: <strong style={{ color: C.white }}>{brl(ev.valor)}</strong>
