@@ -2,8 +2,8 @@
 
 // Destino: src/app/(app)/estoque/page.tsx
 import { Fragment, useMemo, useState } from "react";
-import { Filter, Info, Package, BarChart3, AlertTriangle, Trash2, Tag, ArrowUp, FileText, Pencil, ArrowUpDown, ChevronDown, Archive, ArchiveRestore } from "lucide-react";
-import { C } from "@/lib/constants";
+import { Filter, Info, Package, BarChart3, AlertTriangle, Trash2, Tag, ArrowUp, FileText, Pencil, ArrowUpDown, ChevronDown, Archive, ArchiveRestore, FileUp  } from "lucide-react";
+import { C, infoPlano } from "@/lib/constants";
 import { brl, pctMargem, statusProduto, statusVariacao, variacoesComEstoqueBaixo } from "@/lib/utils";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -17,6 +17,7 @@ import { rotuloVariacao } from "@/lib/estoque/variacoes";
 import { ModalEditProduto } from "@/components/estoque/ModalEditProduto";
 import { ModalExcluir } from "@/components/estoque/ModalExcluir";
 import { ModalMovimentacao } from "@/components/estoque/ModalMovimentacao";
+import { ModalImportarXml } from "@/components/estoque/ModalImportarXml";
 import type { Produto, StatusEstoque } from "@/lib/types";
 import { useRouter } from "next/navigation";
 import { PageLoading } from "@/components/ui/Loading";
@@ -63,7 +64,7 @@ function PainelVariacoes({ produto, verArquivados, onMovimentar, onEmitir }: {
 }
 
 export default function EstoquePage() {
-  const { produtos, produtosArquivados, desarquivarProduto, empresa, carregando } = useApp();
+  const { produtos, produtosArquivados, desarquivarProduto, empresa, assinatura, carregando } = useApp();
   const router = useRouter();
 
   const [catFiltro, setCatFiltro] = useState("Todas");
@@ -74,7 +75,7 @@ export default function EstoquePage() {
 
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
   const [produtoAtivo, setProdutoAtivo] = useState<Produto | null>(null);
-  const [modal, setModal] = useState<"nfe" | "edit" | "del" | "mov" | null>(null);
+  const [modal, setModal] = useState<"nfe" | "edit" | "del" | "mov" | "xml" | null>(null);
   const [itensNfe, setItensNfe] = useState<ItemInicialNfe[]>([]);
   const [buscaNfe, setBuscaNfe] = useState("");
   const [variacaoAtivaId, setVariacaoAtivaId] = useState("");
@@ -218,6 +219,9 @@ export default function EstoquePage() {
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
               {!verArquivados && selecionados.size > 0 && <Badge tone="purple">{selecionados.size} selecionado{selecionados.size > 1 ? "s" : ""}</Badge>}
               <BtnGhost icon={<ArrowUpDown size={14} />} onClick={() => { setProdutoAtivo(null); setVariacaoAtivaId(""); setModal("mov"); }}>Movimentar Estoque</BtnGhost>
+              <span className="zn-desktop-only">
+                <BtnGhost icon={<FileUp size={14} />} onClick={() => setModal("xml")}>Importar XML</BtnGhost>
+              </span>
               <BtnPrimary icon={<FileText size={15} />} onClick={abrirNfeSelecionados}>
                 {selecionados.size > 0 ? `Emitir NF-e (${selecionados.size} itens)` : "Emitir Nota Fiscal"}
               </BtnPrimary>
@@ -421,6 +425,7 @@ export default function EstoquePage() {
       {modal === "edit" && produtoAtivo && <ModalEditProduto produto={produtoAtivo} onClose={() => setModal(null)} />}
       {modal === "del" && produtoAtivo && <ModalExcluir produto={produtoAtivo} onClose={() => setModal(null)} />}
       {modal === "mov" && <ModalMovimentacao produtoInicial={produtoAtivo} variacaoInicialId={variacaoAtivaId} onClose={() => setModal(null)} />}
+      {modal === "xml" && <ModalImportarXml tier={infoPlano(assinatura?.plano).tier} onClose={() => setModal(null)} />}
     </div>
   );
 }
