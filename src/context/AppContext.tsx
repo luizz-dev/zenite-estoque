@@ -23,6 +23,8 @@ interface AppContextValue {
   naoLidas: number;
 
   recarregarTudo: () => Promise<void>;
+  // Recarrega só produtos, movimentações e alertas (sem a tela de "carregando").
+  recarregarEstoque: () => Promise<void>;
   definirUsuario: (u: Usuario | null) => void;
   // Limpa TODO o estado em memória (produtos, empresa, notas, etc.) — use
   // no logout, pra não deixar dados do usuário anterior visíveis até a
@@ -145,6 +147,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const recarregarProdutos = useCallback(() => {
     fetchJson<Produto[]>("/api/produtos").then(setProdutos).catch(() => {});
+  }, []);
+
+  const recarregarEstoque = useCallback(async () => {
+    const [prods, movs, notifs] = await Promise.all([
+      fetchJson<Produto[]>("/api/produtos").catch(() => null),
+      fetchJson<Movimentacao[]>("/api/movimentacoes").catch(() => null),
+      fetchJson<Notificacao[]>("/api/notificacoes").catch(() => null),
+    ]);
+    if (prods) setProdutos(prods);
+    if (movs) setMovimentacoes(movs);
+    if (notifs) setNotificacoes(notifs);
   }, []);
 
   const limparEstado = useCallback(() => {
@@ -294,7 +307,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <AppContext.Provider value={{
       carregando, usuario, empresa, produtos, produtosArquivados, notas, movimentacoes, notificacoes, contasFixas, assinatura, alertasVencimento, naoLidas,
-      recarregarTudo, definirUsuario: setUsuario, limparEstado,
+      recarregarTudo, recarregarEstoque, definirUsuario: setUsuario, limparEstado,
       criarProduto, editarProduto, excluirProduto, arquivarProduto, desarquivarProduto,
       emitirNota, registrarMovimentacao,
       marcarNotificacaoLida, marcarTodasLidas,
