@@ -167,13 +167,44 @@ function LinhaProduto({ linha, posicao, aberto, onToggle, modo }: { linha: Linha
   );
 }
 
+const POR_PAGINA = 10;
+
+/** Páginas numeradas (1 … 4 5 6 … 50) para a lista não ficar enorme com muitos produtos. */
+function PaginacaoABC({ pagina, totalPaginas, total, onChange }: { pagina: number; totalPaginas: number; total: number; onChange: (p: number) => void }) {
+  if (totalPaginas <= 1) return null;
+  const numeros: (number | "…")[] = [];
+  for (let n = 1; n <= totalPaginas; n++) {
+    if (n === 1 || n === totalPaginas || Math.abs(n - pagina) <= 1) numeros.push(n);
+    else if (numeros[numeros.length - 1] !== "…") numeros.push("…");
+  }
+  const botao = (ativo: boolean, desabilitado = false) => ({
+    minWidth: 36, height: 36, padding: "0 10px", borderRadius: 9, fontSize: 14.5, fontWeight: 500,
+    cursor: desabilitado ? "default" : "pointer", opacity: desabilitado ? 0.4 : 1,
+    border: `1px solid ${ativo ? C.purple1 : C.border}`, background: ativo ? C.purple1 : "rgba(255,255,255,0.03)", color: ativo ? C.white : C.textSec,
+  }) as const;
+  const inicio = (pagina - 1) * POR_PAGINA + 1;
+  const fim = Math.min(total, pagina * POR_PAGINA);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, marginTop: 14 }}>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center", alignItems: "center" }}>
+        <button type="button" aria-label="Página anterior" disabled={pagina === 1} onClick={() => onChange(pagina - 1)} style={botao(false, pagina === 1)}>‹</button>
+        {numeros.map((n, i) => n === "…"
+          ? <span key={`e${i}`} style={{ color: C.textMuted, padding: "0 4px" }}>…</span>
+          : <button key={n} type="button" aria-label={`Página ${n}`} aria-current={n === pagina ? "page" : undefined} onClick={() => onChange(n)} style={botao(n === pagina)}>{n}</button>)}
+        <button type="button" aria-label="Próxima página" disabled={pagina === totalPaginas} onClick={() => onChange(pagina + 1)} style={botao(false, pagina === totalPaginas)}>›</button>
+      </div>
+      <span style={{ color: C.textMuted, fontSize: 13 }}>{inicio}–{fim} de {total} produtos</span>
+    </div>
+  );
+}
+
 export function GiroCurvaABC() {
   const { notas, movimentacoes, produtos, produtosArquivados, assinatura } = useApp();
   const ehZenite = infoPlano(assinatura?.plano).tier === "zenite";
   const [dias, setDias] = useState<number>(90);
   const [aba, setAba] = useState<"abc" | "giro" | "parados">("abc");
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
-  const [verTodos, setVerTodos] = useState(false);
+  const [pag, setPag] = useState(1);
 
   const r = useMemo(
     () => (ehZenite ? analisarGiroABC({ notas, movimentacoes, produtos, produtosArquivados, dias }) : null),
@@ -201,12 +232,15 @@ export function GiroCurvaABC() {
   if (!r) return null;
 
   const alternar = (id: string) => setAbertos((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const mudarAba = (a: "abc" | "giro" | "parados") => { setAba(a); setVerTodos(false); };
+  const mudarAba = (a: "abc" | "giro" | "parados") => { setAba(a); setPag(1); };
 
   const linhasGiro = [...r.linhas].sort((a, b) => ORDEM_SITUACAO[a.situacao] - ORDEM_SITUACAO[b.situacao] || (a.coberturaDias ?? 9999) - (b.coberturaDias ?? 9999));
-  const LIMITE = 10;
   const lista = aba === "abc" ? r.linhas : linhasGiro;
-  const exibidas = verTodos ? lista : lista.slice(0, LIMITE);
+  const totalPaginas = Math.max(1, Math.ceil((aba === "parados" ? r.parados.length : lista.length) / POR_PAGINA));
+  const paginaAtual = Math.min(pag, totalPaginas);
+  const inicio = (paginaAtual - 1) * POR_PAGINA;
+  const exibidas = lista.slice(inicio, inicio + POR_PAGINA);
+  const paradosPagina = r.parados.slice(inicio, inicio + POR_PAGINA);
 
   const pareto: PontoPareto[] = r.linhas.slice(0, 12).map((l) => ({ curto: curto(l.nome), nome: l.nome, receita: l.receita, acumulado: l.pctAcumulado, pctReceita: l.pctReceita, classe: l.classe }));
   const semDados = r.linhas.length === 0;
@@ -236,7 +270,7 @@ export function GiroCurvaABC() {
         </div>
         <div role="group" aria-label="Período da análise" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {PERIODOS.map((p) => (
-            <button key={p} type="button" onClick={() => { setDias(p); setVerTodos(false); }} style={{
+            <button key={p} type="button" onClick={() => { setDias(p); setPag(1); }} style={{
               padding: "6px 13px", borderRadius: 9, border: `1px solid ${dias === p ? C.purple1 : C.border}`, fontSize: 14, fontWeight: 500, cursor: "pointer",
               background: dias === p ? "rgba(72,55,232,0.25)" : "rgba(255,255,255,0.02)", color: dias === p ? C.white : C.textSec,
             }}>{p} dias</button>
@@ -343,11 +377,7 @@ export function GiroCurvaABC() {
                     <LinhaProduto key={l.produtoId} linha={l} posicao={r.linhas.indexOf(l) + 1} aberto={abertos.has(`${aba}-${l.produtoId}`)} onToggle={() => alternar(`${aba}-${l.produtoId}`)} modo={aba} />
                   ))}
                 </div>
-                {lista.length > LIMITE && (
-                  <button type="button" onClick={() => setVerTodos((v) => !v)} style={{ display: "block", margin: "14px auto 0", background: "transparent", border: `1px solid ${C.border}`, borderRadius: 9, padding: "8px 18px", color: C.cyanText, cursor: "pointer", fontSize: 14.5 }}>
-                    {verTodos ? "Mostrar menos" : `Ver todos os ${lista.length} produtos`}
-                  </button>
-                )}
+                <PaginacaoABC pagina={paginaAtual} totalPaginas={totalPaginas} total={lista.length} onChange={setPag} />
               </>
             )
           ) : r.parados.length === 0 ? (
@@ -358,7 +388,7 @@ export function GiroCurvaABC() {
                 Produtos com estoque que não venderam nos últimos {dias} dias (produtos recém-cadastrados também aparecem aqui). Uma promoção ou um combo pode transformar esse estoque em caixa.
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {(verTodos ? r.parados : r.parados.slice(0, LIMITE)).map((p) => (
+                {paradosPagina.map((p) => (
                   <div key={p.produtoId} style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", border: `1px solid ${C.border}`, borderRadius: 12, padding: "11px 14px", background: "rgba(255,255,255,0.015)" }}>
                     <span style={{ flex: "1 1 180px", minWidth: 0 }}>
                       <span style={{ display: "block", color: C.white, fontSize: 15.5, fontWeight: 600, wordBreak: "break-word" }}>{p.nome}</span>
@@ -370,11 +400,7 @@ export function GiroCurvaABC() {
                   </div>
                 ))}
               </div>
-              {r.parados.length > LIMITE && (
-                <button type="button" onClick={() => setVerTodos((v) => !v)} style={{ display: "block", margin: "14px auto 0", background: "transparent", border: `1px solid ${C.border}`, borderRadius: 9, padding: "8px 18px", color: C.cyanText, cursor: "pointer", fontSize: 14.5 }}>
-                  {verTodos ? "Mostrar menos" : `Ver todos os ${r.parados.length} produtos`}
-                </button>
-              )}
+              <PaginacaoABC pagina={paginaAtual} totalPaginas={totalPaginas} total={r.parados.length} onChange={setPag} />
             </>
           )}
         </>
