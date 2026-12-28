@@ -15,6 +15,7 @@ import { Topbar } from "@/components/layout/Topbar";
 import { useApp } from "@/context/AppContext";
 import Link from "next/link";
 import { PageLoading } from "@/components/ui/Loading";
+import { GiroCurvaABC } from "@/components/dashboard/GiroCurvaABC";
 
 const BAR_COLORS = ["#7C6CF0", "#00B4D8", "#F57C00", "#A99AF5", "#4ADE80"];
 const URL_GUIA_DAS = "https://www8.receita.fazenda.gov.br/SimplesNacional/aplicacoes.aspx?id=21";
@@ -294,6 +295,9 @@ export default function DashboardPage() {
           )}
         </div>
       </Card>
+
+      {/* Giro e Curva ABC: só plano Zênite (no Lite aparece um convite para conhecer o plano) */}
+      <GiroCurvaABC />
     </div>
   );
 }
