@@ -137,3 +137,16 @@ input, select, textarea, button {
 @media (max-width: 480px) {
   .zn-grid-metricas { grid-template-columns: 1fr !important; }
 }
+/* ============================================================================
+   ESTOQUE NO CELULAR — indicadores compactos (2 por linha, sem o texto de apoio)
+   ============================================================================ */
+@media (max-width: 768px) {
+  .zn-est-metricas { gap: 8px !important; }
+  .zn-est-valor { font-size: 17px !important; margin: 8px 0 0 !important; }
+  .zn-est-sub { display: none; }
+}
+
+/* Mantém 2 por linha também em telas pequenas (a regra antiga de 1 por linha ficava enorme) */
+@media (max-width: 480px) {
+  .zn-est-metricas { grid-template-columns: 1fr 1fr !important; }
+}
