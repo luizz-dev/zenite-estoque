@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   Plus, FileText, ArrowUpDown, Bell, Wallet, Search, X, ChevronDown, ShieldCheck, History, CreditCard,
   HelpCircle, Layers, Archive, AlertTriangle, WifiOff, LayoutDashboard, KeyRound, Hash, Building2, Boxes,
+  FileUp, FileSpreadsheet, Smartphone, TrendingUp, Mail, BarChart3, Ban,
 } from "lucide-react";
 import { C } from "@/lib/constants";
 import { Topbar } from "@/components/layout/Topbar";
@@ -68,6 +69,18 @@ const ITENS: Item[] = [
     link: { href: "/estoque", texto: "Ir para o Estoque" },
   },
   {
+    id: "importar-xml", categoria: "Estoque", icon: <FileUp size={20} />, titulo: "Como dar entrada no estoque importando o XML do fornecedor",
+    passos: [
+      "No computador, acesse Estoque e clique em \"Importar XML\" (disponível no plano Zênite).",
+      "Escolha o arquivo .xml da NF-e de compra que o fornecedor enviou. Se a mesma nota já foi importada, o sistema avisa e não deixa duplicar.",
+      "Na revisão, o Zênite sugere o produto de cada item pelo SKU ou pelo nome. Confirme a sugestão, escolha outro produto ou cadastre um novo ali mesmo.",
+      "Escolha a variação (tamanho/cor) que vai receber cada quantidade e confira o custo de cada item — você decide se o custo do produto é atualizado.",
+      "Confirme. O estoque é abastecido de uma vez e as entradas aparecem no Histórico como \"Compra (XML)\".",
+    ],
+    chaves: "xml fornecedor compra entrada nota importar nfe sku custo abastecer arquivo",
+    link: { href: "/estoque", texto: "Ir para o Estoque" },
+  },
+  {
     id: "arquivar", categoria: "Estoque", icon: <Archive size={20} />, titulo: "Posso excluir um produto que já vendi?",
     resposta: "Produtos que já foram usados em uma NF-e não podem ser excluídos, porque a nota precisa continuar ligada ao produto. Nesse caso, arquive o produto: ele sai do estoque e deixa de aparecer para novas notas, mas o histórico fica preservado. Produtos que nunca foram usados em nota podem ser excluídos.",
     chaves: "excluir apagar deletar arquivar produto",
@@ -92,6 +105,28 @@ const ITENS: Item[] = [
     link: { href: "/estoque", texto: "Ir para o Estoque" },
   },
   {
+    id: "pesquisar-notas", categoria: "Notas fiscais", icon: <Search size={20} />, titulo: "Como encontrar uma nota fiscal no Histórico",
+    passos: [
+      "Acesse Histórico de Movimentações no menu lateral.",
+      "Digite na busca o número da nota, o nome do cliente, o CPF/CNPJ, o nome do produto ou a chave de acesso. Enquanto você digita, aparecem sugestões — clique em uma para ir direto.",
+      "Se quiser, filtre também pelo status da nota (autorizada, rejeitada, pendente, cancelada) e pelo mês.",
+      "A busca é feita em todas as suas notas, não só nas que aparecem na tela.",
+    ],
+    chaves: "pesquisar buscar procurar achar nota fiscal numero cliente razao social cpf cnpj produto chave acesso autocomplete status",
+    link: { href: "/historico", texto: "Ir para o Histórico" },
+  },
+  {
+    id: "cancelar-nfe", categoria: "Notas fiscais", icon: <Ban size={20} />, titulo: "Como cancelar uma NF-e ou corrigir uma informação (carta de correção)",
+    passos: [
+      "Abra a nota no Histórico de Movimentações.",
+      "Para cancelar, use \"Cancelar NF-e\". O cancelamento só é aceito dentro de 24 horas depois da autorização e exige uma justificativa. Passado esse prazo, procure o seu contador.",
+      "Para corrigir um erro de texto, use a \"Carta de Correção\" (CC-e) e descreva a correção. Ela não permite alterar valores, quantidades nem o destinatário (CPF/CNPJ): nesses casos é preciso cancelar e emitir outra nota.",
+      "Depois de autorizada a operação, o status da nota é atualizado no Histórico.",
+    ],
+    chaves: "cancelar cancelamento nota nfe carta correcao cce erro corrigir errada 24 horas justificativa",
+    link: { href: "/historico", texto: "Ir para o Histórico" },
+  },
+  {
     id: "nota-venda", categoria: "Notas fiscais", icon: <FileText size={20} />, titulo: "Registrei uma venda na baixa. Como emito a nota dela?",
     resposta: "Vendas registradas na baixa de estoque ficam marcadas como \"sem nota\" e podem receber a NF-e depois. Como o estoque já foi descontado na baixa, ele não é descontado de novo na emissão. Se a nota for rejeitada, a venda continua sem nota e você pode emitir outra vez.",
     chaves: "venda baixa sem nota vincular",
@@ -100,6 +135,12 @@ const ITENS: Item[] = [
     id: "nota-rejeitada", categoria: "Notas fiscais", icon: <AlertTriangle size={20} />, titulo: "Minha nota foi rejeitada ou ficou pendente. E agora?",
     resposta: "Rejeitada: a SEFAZ (ou a validação do Zênite) encontrou um problema — o motivo aparece na nota e na Central de Alertas. Corrija o dado indicado (muitas vezes é o NCM, o CNPJ ou o endereço) e emita novamente. Pendente: a SEFAZ ainda não confirmou a nota. Não emita outra no lugar às cegas, para não duplicar; aguarde e consulte a nota depois.",
     chaves: "rejeicao rejeitada pendente erro sefaz motivo cstat",
+  },
+  {
+    id: "nota-teste-real", categoria: "Notas fiscais", icon: <ShieldCheck size={20} />, titulo: "Qual a diferença entre nota de teste e nota real? E o que conta na minha cota?",
+    resposta: "Notas de teste usam o ambiente de homologação da SEFAZ e não têm valor fiscal — servem para você aprender e conferir tudo antes de valer. Notas reais só são emitidas com o certificado digital da sua empresa. Na cota mensal do plano contam as notas emitidas com sucesso: as rejeitadas não contam e as canceladas continuam contando, porque foram autorizadas antes de serem canceladas. Você acompanha o consumo em Perfil → Assinatura → Uso do plano.",
+    chaves: "teste homologacao real producao cota limite notas mes valor fiscal rejeitada cancelada conta",
+    link: { href: "/perfil", texto: "Ver Uso do plano" },
   },
   {
     id: "sefaz-fora", categoria: "Notas fiscais", icon: <WifiOff size={20} />, titulo: "O que significam os avisos \"Sem internet\" e \"SEFAZ fora do ar\"?",
@@ -122,8 +163,8 @@ const ITENS: Item[] = [
   },
   {
     id: "certificado", categoria: "Dados fiscais", icon: <KeyRound size={20} />, titulo: "O que é o certificado digital A1?",
-    resposta: "É o arquivo (.pfx) emitido por uma certificadora que assina digitalmente suas notas fiscais, comprovando que elas vêm da sua empresa. Para emitir notas com valor fiscal, o certificado precisa estar em nome do CNPJ emitente. Durante a fase de testes do Zênite, as notas usam ambiente de teste e não têm valor fiscal.",
-    chaves: "certificado digital a1 pfx assinatura homologacao teste",
+    resposta: "É o arquivo (.pfx) emitido por uma certificadora que assina digitalmente suas notas fiscais, comprovando que elas vêm da sua empresa. Para emitir notas com valor fiscal, o certificado precisa estar em nome do CNPJ emitente. Sem ele, as notas usam o ambiente de teste e não têm valor fiscal. Envie e atualize o certificado em Dados Fiscais, no computador.",
+    chaves: "certificado digital a1 pfx assinatura homologacao teste senha enviar",
   },
 
   // ----- Contas e alertas -----
@@ -134,7 +175,7 @@ const ITENS: Item[] = [
       "Clique em \"Nova Conta\" e preencha nome, valor e dia de vencimento.",
       "Marque como \"Fixa\" se ela se repete todo mês (aluguel, internet...) ou \"Eventual\" se é pontual.",
       "Escolha com quantos dias de antecedência quer ser avisado — use os botões ou digite de 0 a 60 dias.",
-      "Contas \"Fixas\" entram automaticamente no cálculo do Lucro do Mês, no Dashboard.",
+      "Contas \"Fixas\" entram todo mês no cálculo do Lucro do Mês, no Dashboard. Contas \"Eventuais\" entram só no mês da data em que foram lançadas.",
     ],
     chaves: "despesa aluguel vencimento aviso antecedencia conta fixa eventual",
     link: { href: "/contas", texto: "Ir para Contas Fixas" },
@@ -158,22 +199,63 @@ const ITENS: Item[] = [
       "Acesse Histórico de Movimentações no menu lateral.",
       "Use o filtro de mês e ano para ver só o período que você quer.",
       "Veja entradas, saídas, vendas e as notas fiscais emitidas, com data e motivo.",
+      "Precisa achar uma nota específica? Use a busca no topo (veja \"Como encontrar uma nota fiscal\").",
     ],
     chaves: "historico movimentacao mes ano filtro periodo extrato",
     link: { href: "/historico", texto: "Ir para o Histórico" },
   },
   {
     id: "dashboard", categoria: "Relatórios", icon: <LayoutDashboard size={20} />, titulo: "Como é calculado o Lucro do Mês?",
-    resposta: "No Dashboard, o Lucro do Mês mostra o lucro bruto: as vendas do mês menos o custo dos produtos vendidos. Ao incluir as contas no cálculo, as despesas marcadas como \"Fixas\" são descontadas e o resultado vira o lucro líquido. Contas \"Eventuais\" ficam registradas, mas não entram sozinhas nesse cálculo.",
-    chaves: "dashboard lucro faturamento margem grafico resultado",
+    resposta: "No Dashboard, o Lucro do Mês mostra o lucro bruto: as vendas do mês menos o custo dos produtos vendidos. Ao incluir as contas no cálculo, as despesas marcadas como \"Fixas\" são descontadas todo mês e o resultado vira o lucro líquido. Contas \"Eventuais\" também entram, mas só no mês da data em que foram lançadas.",
+    chaves: "dashboard lucro faturamento margem grafico resultado eventual fixa",
     link: { href: "/dashboard", texto: "Ir para o Dashboard" },
+  },
+  {
+    id: "limite-mei", categoria: "Relatórios", icon: <TrendingUp size={20} />, titulo: "Como acompanhar o limite anual de faturamento do MEI",
+    resposta: "No Dashboard, o indicador do limite anual mostra quanto você já faturou no ano em relação ao teto do MEI. O faturamento considera as notas autorizadas mais as vendas registradas na baixa que ainda não têm nota, sem contar nada em dobro. Quando você se aproxima do limite, o Zênite avisa na Central de Alertas — assim dá tempo de conversar com o seu contador sobre o enquadramento.",
+    chaves: "limite mei teto anual faturamento 81 mil desenquadramento dashboard alerta",
+    link: { href: "/dashboard", texto: "Ir para o Dashboard" },
+  },
+  {
+    id: "giro-abc", categoria: "Relatórios", icon: <BarChart3 size={20} />, titulo: "Como ler o Giro e a Curva ABC (plano Zênite)",
+    passos: [
+      "No Dashboard, role até o fim: o card \"Giro e Curva ABC\" é exclusivo do plano Zênite. Escolha o período de análise: 30, 60, 90 ou 180 dias.",
+      "Curva ABC: os produtos são ordenados pelo faturamento. A (campeões) somam cerca de 80% da receita, B cerca de 15% e C os 5% restantes. Mantenha os A sempre em estoque e compre pouco dos C.",
+      "Giro e reposição: mostra quantos dias o estoque dura no ritmo de venda do período. Produtos que duram até 15 dias aparecem como \"Repor\", com a sugestão de quanto comprar para cobrir 30 dias. Se só um tamanho ou cor está acabando, o produto também aparece como \"Repor\".",
+      "Sem vendas: lista os produtos com estoque que não venderam no período e quanto dinheiro está parado neles — bom para planejar promoções.",
+      "Clique em um produto para ver a divisão por tamanho/cor, o lucro bruto e o ritmo de venda. Os números são uma estimativa baseada no passado: considere o prazo do seu fornecedor e a época do ano.",
+    ],
+    chaves: "giro curva abc pareto reposicao comprar estoque parado capital campeoes ranking cobertura zenite analise",
+    link: { href: "/dashboard", texto: "Ir para o Dashboard" },
+  },
+  {
+    id: "exportar-contador", categoria: "Relatórios", icon: <FileSpreadsheet size={20} />, titulo: "Como exportar os dados do mês para o contador",
+    passos: [
+      "No computador, acesse \"Contador\" no menu lateral (recurso do plano Zênite).",
+      "Escolha o mês e o ano que o contador precisa.",
+      "Baixe o pacote do período: um arquivo .zip com os XMLs das notas, uma planilha (CSV) das notas, uma planilha (CSV) de vendas e estoque e um PDF com o resumo do mês.",
+      "Envie os arquivos ao seu contador por e-mail ou WhatsApp.",
+    ],
+    chaves: "contador exportar xml zip csv planilha pdf resumo mes fechamento contabilidade das",
+    link: { href: "/contador", texto: "Ir para Contador" },
   },
 
   // ----- Conta e plano -----
   {
     id: "planos", categoria: "Conta e plano", icon: <CreditCard size={20} />, titulo: "Qual a diferença entre Zênite Lite e Zênite?",
-    resposta: "O Zênite Lite custa R$ 29,90 por mês e o Zênite, R$ 79,90 por mês. No plano anual você ganha 10% de desconto. O Zênite Lite inclui até 50 produtos, 1 NF-e real e 20 NF-e de teste por mês. O Zênite inclui até 500 produtos, 100 NF-e reais e 100 NF-e de teste por mês, além da exportação para o contador. As cotas de notas renovam todo dia 1º.",
-    chaves: "plano preco valor mensal anual desconto lite assinatura",
+    resposta: "O Zênite Lite custa R$ 29,90 por mês e o Zênite, R$ 79,90 por mês. No plano anual você ganha 10% de desconto. Os dois têm estoque com variações, emissão de NF-e, contas fixas e alertas, cada um com seus limites de uso. Só o plano Zênite inclui Giro e Curva ABC, importação de XML do fornecedor e a exportação para o contador. Veja os limites do seu plano em Perfil → Assinatura → Uso do plano.",
+    chaves: "plano preco valor mensal anual desconto lite assinatura diferenca recursos limites giro abc xml contador",
+  },
+  {
+    id: "uso-plano", categoria: "Conta e plano", icon: <TrendingUp size={20} />, titulo: "Como ver quanto já usei do meu plano",
+    passos: [
+      "Acesse Perfil & Configurações e vá até a seção da assinatura.",
+      "Na linha \"Uso do plano\" você vê, de forma resumida, quanto já consumiu. Clique para abrir os detalhes de cada limite, como produtos cadastrados e notas do mês.",
+      "O uso de notas renova no dia 1º de cada mês.",
+      "O Zênite avisa quando você passa de 80% de um limite e quando ele é atingido. Se precisar de mais espaço, troque de plano pelo mesmo modal.",
+    ],
+    chaves: "uso limite cota produtos notas mes plano consumo 80 100 renova aviso",
+    link: { href: "/perfil", texto: "Ir para Perfil" },
   },
   {
     id: "trocar-plano", categoria: "Conta e plano", icon: <CreditCard size={20} />, titulo: "Como trocar de plano",
@@ -186,14 +268,34 @@ const ITENS: Item[] = [
     link: { href: "/perfil", texto: "Ir para Perfil" },
   },
   {
+    id: "downgrade", categoria: "Conta e plano", icon: <Archive size={20} />, titulo: "O que acontece com meus produtos se eu mudar para o Lite?",
+    resposta: "Se você tem mais produtos do que o plano novo permite, o Zênite avisa antes de confirmar e arquiva automaticamente os produtos com menor movimentação, para você ficar dentro do limite. Nada é apagado: os produtos arquivados mantêm o histórico e as notas. Para desarquivar, basta ter vaga no limite do plano; se não houver, o sistema avisa. Se voltar para o Zênite, você pode desarquivar à vontade.",
+    chaves: "downgrade reduzir lite limite produtos arquivar automatico desarquivar menor movimentacao",
+  },
+  {
     id: "cancelar", categoria: "Conta e plano", icon: <ShieldCheck size={20} />, titulo: "O que acontece se eu cancelar a assinatura?",
     resposta: "O acesso é bloqueado imediatamente, mas sua conta e todos os seus dados (produtos, notas, contas) continuam guardados — nada é apagado. Para voltar, basta entrar, escolher um plano e pagar novamente: tudo estará como você deixou.",
     chaves: "cancelar assinatura reativar pagar bloqueio dados",
   },
   {
+    id: "celular", categoria: "Conta e plano", icon: <Smartphone size={20} />, titulo: "Posso usar o Zênite no celular?",
+    resposta: "Sim. No celular o menu vira o botão de três riscos no topo e as listas viram cartões fáceis de tocar — dá para consultar o estoque, dar baixa, emitir notas, ver o Dashboard e os alertas. Alguns recursos foram pensados para o computador, por serem mais pesados ou delicados: exportar para o contador, enviar o certificado e configurar os dados fiscais, e importar o XML do fornecedor.",
+    chaves: "celular mobile telefone smartphone app menu hamburguer responsivo tablet computador",
+  },
+  {
+    id: "confirmar-email", categoria: "Conta e plano", icon: <Mail size={20} />, titulo: "Por que preciso confirmar meu e-mail?",
+    resposta: "A confirmação garante que o e-mail da conta é seu e que você receberá os avisos importantes, como a recuperação de senha e os alertas fiscais. O e-mail confirmado também é necessário para emitir NF-e. Se o e-mail de confirmação não chegou, confira a caixa de spam e peça um novo envio pelo aviso exibido no topo do sistema.",
+    chaves: "email confirmar confirmacao verificar verificacao spam link codigo conta emitir nota",
+  },
+  {
     id: "senha", categoria: "Conta e plano", icon: <HelpCircle size={20} />, titulo: "Esqueci minha senha. Como recupero?",
-    resposta: "A recuperação automática de senha ainda não está disponível. Se você entrou com o Google, use o mesmo botão de login. Caso contrário, entre em contato com o suporte do Zênite para redefinir o acesso.",
-    chaves: "senha esqueci recuperar login acesso google",
+    passos: [
+      "Na tela de login, clique em \"Esqueci minha senha\".",
+      "Informe o e-mail da sua conta e peça o envio.",
+      "Abra o e-mail que você recebeu (veja o spam se não aparecer) e clique no link.",
+      "Escolha uma nova senha e entre normalmente. Se você entra com o Google, use o botão de login do Google — não há senha para recuperar.",
+    ],
+    chaves: "senha esqueci recuperar redefinir login acesso google email link",
   },
 ];
 
@@ -241,7 +343,7 @@ function LinhaItem({ item, aberto, onToggle, termo }: { item: Item; aberto: bool
       </button>
 
       {aberto && (
-        <div style={{ padding: "2px 18px 18px clamp(18px, 9vw, 72px)" }}>
+        <div style={{ padding: "2px 18px 18px 72px" }}>
           {item.passos && (
             <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 10 }}>
               {item.passos.map((p, j) => (
@@ -292,7 +394,7 @@ export default function AjudaPage() {
       <Topbar titulo="Como Utilizar o Site" sub="Central de ajuda" />
 
       {/* Busca */}
-      <div style={{ borderRadius: 18, border: `1px solid ${C.border}`, padding: "clamp(16px, 4vw, 26px) clamp(16px, 4vw, 28px)", marginBottom: 18, background: "linear-gradient(135deg,rgba(87,57,196,0.22),rgba(0,180,216,0.08))" }}>
+      <div style={{ borderRadius: 18, border: `1px solid ${C.border}`, padding: "26px 28px", marginBottom: 18, background: "linear-gradient(135deg,rgba(87,57,196,0.22),rgba(0,180,216,0.08))" }}>
         <h2 style={{ color: C.white, fontSize: 22, fontWeight: 700, margin: "0 0 4px" }}>Como podemos ajudar?</h2>
         <p style={{ color: C.textSec, fontSize: 15.5, margin: "0 0 16px" }}>Busque por um assunto ou escolha um tema abaixo.</p>
         <div style={{ position: "relative" }}>
@@ -301,7 +403,7 @@ export default function AjudaPage() {
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Escape") setBusca(""); }}
-            placeholder="Ex.: emitir nota, NCM, cancelar assinatura, certificado..."
+            placeholder="Ex.: emitir nota, importar XML, curva ABC, contador, certificado..."
             aria-label="Buscar na central de ajuda"
             style={{ width: "100%", boxSizing: "border-box", background: C.cardInner, border: `1px solid ${C.border}`, borderRadius: 12, padding: "14px 44px 14px 46px", fontSize: 16, color: C.white, outline: "none", fontFamily: "inherit" }}
           />
