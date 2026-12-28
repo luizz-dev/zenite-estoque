@@ -15,7 +15,13 @@ import { Topbar } from "@/components/layout/Topbar";
 import { useApp } from "@/context/AppContext";
 import Link from "next/link";
 import { PageLoading } from "@/components/ui/Loading";
-import { GiroCurvaABC } from "@/components/dashboard/GiroCurvaABC";
+import dynamic from "next/dynamic";
+
+// O Giro e Curva ABC é pesado e fica no fim da página: só é baixado quando o Dashboard abre.
+const GiroCurvaABC = dynamic(() => import("@/components/dashboard/GiroCurvaABC").then((m) => m.GiroCurvaABC), {
+  ssr: false,
+  loading: () => <div style={{ height: 160, marginTop: 14, borderRadius: 14, background: "rgba(255,255,255,0.03)" }} />,
+});;
 
 const BAR_COLORS = ["#7C6CF0", "#00B4D8", "#F57C00", "#A99AF5", "#4ADE80"];
 const URL_GUIA_DAS = "https://www8.receita.fazenda.gov.br/SimplesNacional/aplicacoes.aspx?id=21";
